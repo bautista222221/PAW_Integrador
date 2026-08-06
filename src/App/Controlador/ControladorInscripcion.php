@@ -64,6 +64,13 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
+        // Verificar si el curso existe
+        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        if (!$curso) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
+            return;
+        }
+
         $total = $this->modeloInstancia->contarInscriptosPorCurso($idCurso);
 
         $titulo = "Inscriptos en el curso";
@@ -81,6 +88,13 @@ class ControladorInscripcion extends Controlador
         $idCurso = $_GET['id'] ?? null;
         if (!$idCurso) {
             $this->redireccionarAtrasConError('ID de curso no especificado');
+            return;
+        }
+
+        // Verificar si el curso existe
+        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        if (!$curso) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 

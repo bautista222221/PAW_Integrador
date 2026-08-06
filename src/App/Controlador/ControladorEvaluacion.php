@@ -148,6 +148,13 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
+        // Verificar si el curso existe
+        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        if (!$curso) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
+            return;
+        }
+
         $usuarioId = $_SESSION["usuario"]["id"];
         if (!$this->modeloInstancia->existeInscripcion($usuarioId, $idCurso)) {
             $this->redireccionar("/curso?id=" . urlencode($idCurso));
@@ -300,6 +307,13 @@ class ControladorEvaluacion extends Controlador
         $idCurso = $request->get('curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
+            return;
+        }
+
+        // Verificar si el curso existe
+        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        if (!$curso) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 

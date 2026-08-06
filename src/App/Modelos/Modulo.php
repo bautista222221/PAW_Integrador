@@ -95,7 +95,7 @@ class Modulo extends Modelo
         $parametros = ['id' => $id];
         $resultado = $this->queryBuilder->select($this->table, $parametros);
         $record = current($resultado);
-        if ($record) {
+        if ($record && is_array($record)) {
             $this->set($record);
         }
     }
