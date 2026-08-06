@@ -25,7 +25,7 @@ class ControladorUsuarios extends Controlador
     public function userProfile()
     {
         if (!isset($_SESSION['usuario'])) {
-            echo "<script>alert('⚠️ Debes iniciar sesión para acceder a tu perfil'); window.location.href = '/login';</script>";
+            $this->redireccionarConError('/login', '⚠️ Debes iniciar sesión para acceder a tu perfil');
             return;
         }
         $usuario = $_SESSION['usuario'];
@@ -50,10 +50,9 @@ class ControladorUsuarios extends Controlador
     {
         session_unset();           // Limpiamos todas las variables de sesión
         session_destroy();         // Destruimos la sesión
-        echo "<script>
-            alert('✅ Sesión cerrada exitosamente');
-            window.location.href = '/';
-        </script>";
+        // Iniciar sesión temporalmente para pasar el flash message ya que acabamos de destruirla
+        session_start();
+        $this->redireccionarConExito('/', '✅ Sesión cerrada exitosamente');
     }
 
     public function procesarLogin()
@@ -185,7 +184,7 @@ class ControladorUsuarios extends Controlador
             empty($request->get('password')) ||
             empty($request->get('confirmar_password'))
         ) {
-            echo "<script>alert('⚠️ Todos los campos obligatorios deben completarse'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Todos los campos obligatorios deben completarse');
             return;
         }
 
@@ -206,37 +205,34 @@ class ControladorUsuarios extends Controlador
         ];
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            echo "<script>alert('⚠️ Email no valido'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Email no valido');
             return;
         }
 
         if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            echo "<script>alert('⚠️ Nombre no valido'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Nombre no valido');
             return;
         }
 
         if (strlen($password) < 8) {
-            echo "<script>alert('⚠️ La contraseña debe tener al menos 8 caracteres'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ La contraseña debe tener al menos 8 caracteres');
             return;
         }
 
         if ($password !== $confirmarPassword) {
-            echo "<script>alert('⚠️ Las contraseña no coinciden'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Las contraseña no coinciden');
             return;
         }
 
         // Actualizar el usuario
         if (!$this->modeloInstancia->actualizar($_SESSION['usuario']['id'], $datos)) {
-            echo "<script>alert('⚠️ Error al actualizar el usuario'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Error al actualizar el usuario');
             return;
         }
 
         $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $datos);
         // Éxito: redirigir a página principal u otra
-        echo "<script>
-            alert('✅ Usuario actualizado exitosamente');
-            window.location.href = '/mi-cuenta';
-        </script>";
+        $this->redireccionarConExito('/user-profile', '✅ Usuario actualizado exitosamente'); // '/user-profile' es 'Mi perfil' en su sistema, aunque antes redirigía a '/mi-cuenta', veamos si '/mi-cuenta' es la ruta correcta. En sus rutas, '/user-profile' es la ruta para verPerfil. Vamos a redirigir a '/user-profile'.
     }
 
     public function recuperarContrasenia()
@@ -252,7 +248,7 @@ class ControladorUsuarios extends Controlador
         $email = trim($request->get('inputEmail') ?? '');
 
         if (empty($email)) {
-            echo "<script>alert('⚠️ Por favor ingresá un correo electrónico válido'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Por favor ingresá un correo electrónico válido');
             return;
         }
 
@@ -261,15 +257,9 @@ class ControladorUsuarios extends Controlador
 
         if (!empty($resultados)) {
             // El correo electrónico existe.
-            echo "<script>
-                alert('✅ Se ha enviado un enlace para restablecer tu contraseña a tu correo electrónico.');
-                window.location.href = '/login';
-            </script>";
+            $this->redireccionarConExito('/login', '✅ Se ha enviado un enlace para restablecer tu contraseña a tu correo electrónico.');
         } else {
-            echo "<script>
-                alert('❌ El correo electrónico ingresado no está registrado.');
-                window.history.back();
-            </script>";
+            $this->redireccionarAtrasConError('❌ El correo electrónico ingresado no está registrado.');
         }
     }
 }

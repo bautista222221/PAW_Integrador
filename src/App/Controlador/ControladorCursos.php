@@ -105,7 +105,8 @@ class ControladorCursos extends Controlador
             exit;
         }
 
-        $contenido = $this->embedRecurso($modulo["tipo"], $modulo["url"]);
+        $recursoTipo = $modulo["tipo"];
+        $recursoUrl = $modulo["url"];
         $this->modeloInstancia->marcarCompletado($moduloId, $cursoId, $usuarioId);
         
         // Obtener y ordenar todos los módulos del curso por su campo orden
@@ -166,7 +167,7 @@ class ControladorCursos extends Controlador
                 $rutaImagenCurso = $this->procesarArchivoSubido($_FILES['imagen']);
             } else {
                 $this->logger->error("Error PHP al subir imagen de portada: " . $_FILES['imagen']['error']);
-                echo "<script>alert('⚠️ Error al subir la imagen del curso (Código: " . $_FILES['imagen']['error'] . "). Comprueba el tamaño del archivo.'); window.history.back();</script>";
+                $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
                 return;
             }
         }
@@ -184,7 +185,7 @@ class ControladorCursos extends Controlador
         $cursoId = $this->modeloInstancia->crear($datosCurso);
 
         if (!$cursoId) {
-            echo "<script>alert('⚠️ Error al crear el curso'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Error al crear el curso');
             return;
         }
         $temas = $request->get("temario");
@@ -195,7 +196,7 @@ class ControladorCursos extends Controlador
             ];
 
             if (!$this->modeloInstancia->guardarTema($temaDatos)) {
-                echo "<script>alert('⚠️ Error al guardar un tema'); window.history.back();</script>";
+                $this->redireccionarAtrasConError('⚠️ Error al guardar un tema');
                 return;
             }
         }
@@ -238,16 +239,13 @@ class ControladorCursos extends Controlador
             ];
 
             if (!$this->modeloInstancia->guardarModulos($datosModulo)) {
-                echo "<script>alert('⚠️ Error al guardar un módulo'); window.history.back();</script>";
+                $this->redireccionarAtrasConError('⚠️ Error al guardar un módulo');
                 return;
             }
 
             $i++;
         }
-        echo "<script>
-            alert('✅ Curso guardado exitosamente');
-            window.location.href = '/cursos';
-        </script>";
+        $this->redireccionarConExito('/cursos', '✅ Curso guardado exitosamente');
     }
 
     public function editarCurso()
@@ -260,13 +258,13 @@ class ControladorCursos extends Controlador
         global $request;
         $idCurso = $request->get('id');
         if (!$idCurso) {
-            echo "<script>alert('⚠️ ID del curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
         }
 
         $curso = $this->modeloInstancia->get($idCurso);
         if (!$curso) {
-            echo "<script>alert('⚠️ Curso no encontrado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Curso no encontrado');
             return;
         }
 
@@ -287,13 +285,13 @@ class ControladorCursos extends Controlador
         global $request;
         $idCurso = $request->get('id_curso');
         if (!$idCurso) {
-            echo "<script>alert('⚠️ ID del curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
         }
 
         $curso = $this->modeloInstancia->get($idCurso);
         if (!$curso) {
-            echo "<script>alert('⚠️ Curso no encontrado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Curso no encontrado');
             return;
         }
 
@@ -313,7 +311,7 @@ class ControladorCursos extends Controlador
                 }
             } else {
                 $this->logger->error("Error PHP al editar imagen de portada: " . $_FILES['imagen']['error']);
-                echo "<script>alert('⚠️ Error al subir la imagen del curso (Código: " . $_FILES['imagen']['error'] . "). Comprueba el tamaño del archivo.'); window.history.back();</script>";
+                $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
                 return;
             }
         }
@@ -399,11 +397,7 @@ class ControladorCursos extends Controlador
             $i++;
         }
 
-        echo "<script>
-            alert('✅ Curso editado exitosamente');
-            window.location.href = '/curso?id={$idCurso}';
-        </script>";
-        exit;
+        $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Curso editado exitosamente');
     }
 
     public function modeloIA()
@@ -478,85 +472,6 @@ class ControladorCursos extends Controlador
             return 'imagen';
 
         return 'archivo'; // Otro tipo de archivo (ej: zip, docx...)
-    }
-
-    public function embedRecurso(string $tipo, string $rutaOUrl): string
-    {
-        if ($tipo === 'vacio') {
-            return '<p>No hay recurso para esta unidad.</p>';
-        }
-
-        // Sanitizar de forma preventiva para prevenir la inyección de atributos HTML maliciosos
-        $rutaOUrlSegura = htmlspecialchars($rutaOUrl, ENT_QUOTES, 'UTF-8');
-
-        switch ($tipo) {
-            case 'youtube':
-                // Soporte para ambos formatos
-                if (strpos($rutaOUrl, 'youtube.com/watch?v=') !== false) {
-                    parse_str(parse_url($rutaOUrl, PHP_URL_QUERY), $params);
-                    $videoId = htmlspecialchars($params['v'] ?? '', ENT_QUOTES, 'UTF-8');
-                } else {
-                    $videoId = htmlspecialchars(basename(parse_url($rutaOUrl, PHP_URL_PATH)), ENT_QUOTES, 'UTF-8');
-                }
-                return "<iframe width=\"560\" height=\"315\" src=\"https://www.youtube.com/embed/{$videoId}\" frameborder=\"0\" allowfullscreen></iframe>";
-
-            case 'pdf':
-                return "<embed src=\"{$rutaOUrlSegura}\" type=\"application/pdf\" width=\"100%\" height=\"600px\" />";
-
-            case 'audio':
-                return "<audio controls src=\"{$rutaOUrlSegura}\">Tu navegador no soporta audio.</audio>";
-
-            case 'imagen':
-                return "<img src=\"{$rutaOUrlSegura}\" alt=\"Recurso imagen\" style=\"max-width:100%;\" />";
-
-            case 'url':
-                return "
-                <div class=\"descargar-recurso-card\">
-                    <div class=\"recurso-info\">
-                        <div class=\"recurso-icon-wrapper url-type\">
-                            <i class=\"fa-solid fa-link\"></i>
-                        </div>
-                        <div>
-                            <span class=\"recurso-filename\">Enlace externo</span>
-                            <span class=\"recurso-subtitle\">Recurso complementario en la web</span>
-                        </div>
-                    </div>
-                    <a href=\"{$rutaOUrlSegura}\" target=\"_blank\" rel=\"noopener\" class=\"btn-descargar-recurso\"><i class=\"fa-solid fa-up-right-from-square\"></i> Abrir enlace</a>
-                </div>";
-
-            case 'archivo':
-            default:
-                $nombreArchivo = basename($rutaOUrl);
-                $ext = strtolower(pathinfo($rutaOUrl, PATHINFO_EXTENSION));
-                
-                // Determinar el ícono adecuado según la extensión
-                $iconClass = 'fa-file-arrow-down';
-                if (in_array($ext, ['zip', 'rar', '7z', 'tar', 'gz'])) {
-                    $iconClass = 'fa-file-zipper';
-                } elseif (in_array($ext, ['doc', 'docx'])) {
-                    $iconClass = 'fa-file-word';
-                } elseif (in_array($ext, ['xls', 'xlsx'])) {
-                    $iconClass = 'fa-file-excel';
-                } elseif (in_array($ext, ['ppt', 'pptx'])) {
-                    $iconClass = 'fa-file-powerpoint';
-                } elseif (in_array($ext, ['txt', 'md'])) {
-                    $iconClass = 'fa-file-lines';
-                }
-                
-                return "
-                <div class=\"descargar-recurso-card\">
-                    <div class=\"recurso-info\">
-                        <div class=\"recurso-icon-wrapper file-type\">
-                            <i class=\"fa-solid {$iconClass}\"></i>
-                        </div>
-                        <div>
-                            <span class=\"recurso-filename\">" . htmlspecialchars($nombreArchivo, ENT_QUOTES, 'UTF-8') . "</span>
-                            <span class=\"recurso-subtitle\">Archivo de recursos para descargar</span>
-                        </div>
-                    </div>
-                    <a href=\"{$rutaOUrlSegura}\" download class=\"btn-descargar-recurso\"><i class=\"fa-solid fa-download\"></i> Descargar archivo</a>
-                </div>";
-        }
     }
 
     public function agregarComentario()

@@ -66,4 +66,42 @@ class Controlador{
             exit;
         }
     }
+
+    // Guardar un mensaje temporal en la sesión ( Flash Messages )
+    public function setFlash(string $key, string $message)
+    {
+        $_SESSION['flash'][$key] = $message;
+    }
+
+    // Retornar un mensaje temporal de la sesión y consumirlo
+    public function getFlash(string $key): ?string
+    {
+        if (isset($_SESSION['flash'][$key])) {
+            $msg = $_SESSION['flash'][$key];
+            unset($_SESSION['flash'][$key]);
+            return $msg;
+        }
+        return null;
+    }
+
+    // Redireccionar con un mensaje de éxito
+    protected function redireccionarConExito(string $destino, string $mensaje)
+    {
+        $this->setFlash('success', $mensaje);
+        $this->redireccionar($destino);
+    }
+
+    // Redireccionar con un mensaje de error
+    protected function redireccionarConError(string $destino, string $mensaje)
+    {
+        $this->setFlash('error', $mensaje);
+        $this->redireccionar($destino);
+    }
+
+    // Redireccionar a la página anterior con un mensaje de error (post-back fallido)
+    protected function redireccionarAtrasConError(string $mensaje)
+    {
+        $referer = $_SERVER['HTTP_REFERER'] ?? '/';
+        $this->redireccionarConError($referer, $mensaje);
+    }
 }

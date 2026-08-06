@@ -1,0 +1,8 @@
+GET /dashboard → Vista del panel admin
+GET /api/stats → JSON: KPIs generales
+GET /api/inscriptos-por-curso → JSON: datos para gráfico de barras
+GET /api/distribucion-resultados → JSON: datos para gráfico de dona
+GET /api/progreso-promedio → JSON: datos para gráfico de barras
+GET /api/registros-por-mes → JSON: datos para gráfico de línea
+
+Chart.js para la generacion de graficos interactivos

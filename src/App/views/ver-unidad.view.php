@@ -33,7 +33,7 @@
 
         <div class="unidad-recurso-wrapper">
             <p><strong>Recurso:</strong></p>
-            <?= $contenido ?>
+            <?php include "parts/embedRecurso.php"; ?>
         </div>
 
         <!-- Botones de Navegación Inferior -->

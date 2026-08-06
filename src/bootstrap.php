@@ -62,3 +62,12 @@ $router->post('/inscribirse', 'ControladorInscripcion@inscribir');
 $router->post('/comentario/agregar', 'ControladorCursos@agregarComentario');
 $router->get('/soporte', 'ControladorPagina@soporte');
 $router->post('/soporte', 'ControladorPagina@procesarSoporte');
+
+// --- Dashboard solo admin ---
+$router->get('/dashboard', 'ControladorDashboard@index');
+// Endpoints API interna — retornan JSON
+$router->get('/api/stats', 'ControladorDashboard@apiStats');
+$router->get('/api/inscriptos-por-curso', 'ControladorDashboard@apiInscriptosPorCurso');
+$router->get('/api/distribucion-resultados', 'ControladorDashboard@apiDistribucionResultados');
+$router->get('/api/progreso-promedio', 'ControladorDashboard@apiProgresoPromedio');
+$router->get('/api/registros-por-mes', 'ControladorDashboard@apiRegistrosPorMes');

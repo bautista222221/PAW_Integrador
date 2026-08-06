@@ -15,6 +15,11 @@ class appPAW {
 				});
 			}
 
+			// Sistema de modo oscuro/claro con persistencia en localStorage
+			PAW.cargarScript("ThemeToggle", "js/components/themeToggle.js", () => {
+				new ThemeToggle().init();
+			});
+
 			PAW.cargarScript("DragDropArchivo", "js/components/drag-drop-archivo.js", () => {
 				new DragAndDropArchivo("#dropzone", "#recursoArchivo", "#preview");
 			});

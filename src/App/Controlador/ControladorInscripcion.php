@@ -20,7 +20,7 @@ class ControladorInscripcion extends Controlador
     public function inscribir()
     {
         if (!isset($_SESSION['usuario'])) {
-            echo "<script>alert('⚠️ Debes iniciar sesión para inscribirte'); window.location.href = '/login';</script>";
+            $this->redireccionarConError('/login', '⚠️ Debes iniciar sesión para inscribirte');
             return;
         }
 
@@ -28,13 +28,13 @@ class ControladorInscripcion extends Controlador
         $cursoId = $_POST['curso_id'] ?? null;
 
         if (!$cursoId) {
-            echo "<script>alert('⚠️ Curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
         }
         
         
         if ($this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {
-            echo "<script>alert('⚠️ Ya estás inscripto en este curso'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Ya estás inscripto en este curso');
             return;
         }
 
@@ -46,7 +46,7 @@ class ControladorInscripcion extends Controlador
 
         $this->modeloInstancia->crearInscripcion($datos);
 
-        echo "<script>alert('✅ Inscripción exitosa'); window.location.href = '/curso?id={$cursoId}';</script>";
+        $this->redireccionarConExito("/curso?id={$cursoId}", '✅ Inscripción exitosa');
     }
 
 
@@ -54,13 +54,13 @@ class ControladorInscripcion extends Controlador
     public function cantidadInscriptos()
     {
         if (!$this->validarAdmin()) {
-            echo "<script>alert('⚠️ Acceso no autorizado'); window.location.href = '/login';</script>";
+            $this->redireccionarConError('/login', '⚠️ Acceso no autorizado');
             return;
         }
 
         $idCurso = $_GET['curso'] ?? null;
         if (!$idCurso) {
-            echo "<script>alert('ID de curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('ID de curso no especificado');
             return;
         }
 
@@ -74,13 +74,13 @@ class ControladorInscripcion extends Controlador
     public function listarInscriptos()
     {
         if (!$this->validarAdmin()) {
-            echo "<script>alert('⚠️ Acceso no autorizado'); window.location.href = '/login';</script>";
+            $this->redireccionarConError('/login', '⚠️ Acceso no autorizado');
             return;
         }
 
         $idCurso = $_GET['id'] ?? null;
         if (!$idCurso) {
-            echo "<script>alert('ID de curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('ID de curso no especificado');
             return;
         }
 

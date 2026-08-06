@@ -41,7 +41,7 @@ class ControladorEvaluacion extends Controlador
     public function procesarAgregarEvaluacion()
     {
         if (!$this->validarAdmin()) {
-            echo "<script>alert('⚠️ Acceso no autorizado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
             return;
         }
 
@@ -51,14 +51,14 @@ class ControladorEvaluacion extends Controlador
         $idCurso = $request->get('id_curso');
 
         if (!$idCurso) {
-            echo "<script>alert('⚠️ ID del curso no especificado');</script>";
+            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
         }
 
         $preguntas = $request->get("preguntas"); // Esto depende de cómo estés enviando las preguntas
 
         if (empty($preguntas)) {
-            echo "<script>alert('⚠️ No se puede crear una evaluación sin preguntas. Por favor, agrega al menos una pregunta.'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se puede crear una evaluación sin preguntas. Por favor, agrega al menos una pregunta.');
             return;
         }
 
@@ -70,7 +70,7 @@ class ControladorEvaluacion extends Controlador
         $evaluacionId = $this->modeloInstancia->crearEvaluacion($datosEvaluacion);
 
         if (!$evaluacionId) {
-            echo "<script>alert('⚠️ Error al crear la evaluación'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Error al crear la evaluación');
             return;
         }
 
@@ -97,7 +97,7 @@ class ControladorEvaluacion extends Controlador
             $preguntaId = $this->modeloInstancia->crearPregunta($datosPregunta);
 
             if (!$preguntaId) {
-                echo "<script>alert('⚠️ Error al guardar una pregunta'); window.history.back();</script>";
+                $this->redireccionarAtrasConError('⚠️ Error al guardar una pregunta');
                 return;
             }
 
@@ -129,16 +129,13 @@ class ControladorEvaluacion extends Controlador
                 }
 
                 if (!$this->modeloInstancia->crearOpcion($datosOpcion)) {
-                    echo "<script>alert('⚠️ Error al guardar una opción'); window.history.back();</script>";
+                    $this->redireccionarAtrasConError('⚠️ Error al guardar una opción');
                     return;
                 }
             }
         }
 
-        echo "<script>
-        alert('✅ Evaluación creada exitosamente');
-        window.location.href = '/curso?id={$idCurso}';
-        </script>";
+        $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Evaluación creada exitosamente');
     }
     public function resolverEvaluacion()
     {
@@ -147,7 +144,7 @@ class ControladorEvaluacion extends Controlador
         $idCurso = $_GET['curso'] ?? '';
 
         if (!$idCurso) {
-            echo "<script>alert('⚠️ ID de curso no proporcionado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ ID de curso no proporcionado');
             return;
         }
 
@@ -161,7 +158,7 @@ class ControladorEvaluacion extends Controlador
 
 
         if (!$evaluacion || empty($evaluacion['preguntas'])) {
-            echo "<script>alert('⚠️ No se encontró una evaluación para este curso'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se encontró una evaluación para este curso');
             return;
         }
 
@@ -177,7 +174,7 @@ class ControladorEvaluacion extends Controlador
         $idCurso = $_POST['id_curso'] ?? null;
 
         if (!$idCurso) {
-            echo "<script>alert('⚠️ Curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
         }
 
@@ -190,7 +187,7 @@ class ControladorEvaluacion extends Controlador
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
         
         if (!$evaluacion || empty($evaluacion['preguntas'])) {
-            echo "<script>alert('⚠️ No se pudo obtener la evaluación'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se pudo obtener la evaluación');
             return;
         }
 
@@ -264,7 +261,7 @@ class ControladorEvaluacion extends Controlador
         global $request;
         $idCurso = $request->get('curso');
         if (!$idCurso) {
-            echo "<script>alert('⚠️ Curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
         }
 
@@ -274,7 +271,7 @@ class ControladorEvaluacion extends Controlador
         $inscripcion = $this->modeloInstancia->obtenerInscripcionAprobada($usuarioId, $idCurso);
 
         if (!$inscripcion) {
-            echo "<script>alert('⚠️ No se encontró un certificado aprobado para este curso.'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se encontró un certificado aprobado para este curso.');
             return;
         }
 
@@ -302,13 +299,13 @@ class ControladorEvaluacion extends Controlador
         global $request;
         $idCurso = $request->get('curso');
         if (!$idCurso) {
-            echo "<script>alert('⚠️ ID del curso no especificado'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
         }
 
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
         if (!$evaluacion) {
-            echo "<script>alert('⚠️ No se encontró una evaluación para este curso para editar.'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se encontró una evaluación para este curso para editar.');
             return;
         }
 
@@ -333,12 +330,12 @@ class ControladorEvaluacion extends Controlador
         $preguntas = $request->get("preguntas");
 
         if (!$idEvaluacion || !$idCurso) {
-            echo "<script>alert('⚠️ Datos incompletos'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ Datos incompletos');
             return;
         }
 
         if (empty($preguntas)) {
-            echo "<script>alert('⚠️ No se puede guardar una evaluación sin preguntas.'); window.history.back();</script>";
+            $this->redireccionarAtrasConError('⚠️ No se puede guardar una evaluación sin preguntas.');
             return;
         }
 
@@ -386,10 +383,6 @@ class ControladorEvaluacion extends Controlador
             }
         }
 
-        echo "<script>
-        alert('✅ Evaluación editada y guardada exitosamente');
-        window.location.href = '/curso?id={$idCurso}';
-        </script>";
-        exit;
+        $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Evaluación editada y guardada exitosamente');
     }
 }
