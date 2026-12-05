@@ -30,10 +30,12 @@
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <label for="tema-0" class="form-label">Tema 1</label>
-                <input type="text" class="form-control mb-2" id="tema-0" name="temario[]" required>
+                <div class = "tema-item">
+                    <label for="tema-0" class="form-label">Tema 1</label>
+                    <input type="text" class="form-control mb-2" id="tema-0" name="temario[]" required>
+                </div>
             <?php endif; ?>
-            <button class="btnCursoAdd" type="button" onclick="agregarTema()">Agregar otro tema</button>
+            <button class="btnCursoAdd" id="btnAgregarTema" type="button" onclick="agregarTema()">Agregar otro tema</button>
         </fieldset>
 
         <fieldset class="mb-3">

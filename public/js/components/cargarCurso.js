@@ -134,7 +134,7 @@ function handleArchivoInput(index) {
 function agregarTema() {
     const container = document.getElementById('temario-container');
     if (!container) return;
-    const button = container.querySelector('button');
+    const button = document.getElementById('btnAgregarTema');
 
     const index = container.querySelectorAll('.tema-item').length + 1;
 
@@ -146,6 +146,7 @@ function agregarTema() {
         <button class="btnCursoAdd mb-2" type="button" onclick="eliminarTema(this)">Eliminar tema</button>
     `;
     container.insertBefore(div, button);
+    reindexarTemas();
 }
 
 function eliminarTema(button) {

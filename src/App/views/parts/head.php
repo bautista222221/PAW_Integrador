@@ -2,11 +2,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <!--
-        Script anti-flash: aplica el tema ANTES de renderizar la página.
-        Se ejecuta de forma síncrona para evitar el parpadeo visual (FOIT).
-        Lee localStorage → preferencia del SO → oscuro como fallback.
-    -->
     <script>
         (function () {
             var guardado = localStorage.getItem('pad-theme');

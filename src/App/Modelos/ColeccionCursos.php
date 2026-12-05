@@ -126,31 +126,17 @@ class ColeccionCursos extends Modelo
         return !empty($resultados);
     }
 
-    /**
-     * Carga todo lo necesario para la vista de un curso en la menor cantidad
-     * de queries posible, optimizado para bases de datos remotas con alta latencia.
-     */
+
+
+    //================================================================================================================
+
+    // Traer datos de un curso especifico
+
+    //==================================================================================================================
     public function getCursoCompleto(int $cursoId, int $usuarioId): array
     {
-        // Query 1: Datos del curso + temas + módulos + progresos + inscripción + evaluación en una sola consulta batch
-        $sql = "
-            SELECT 'curso' as _tipo, c.*, NULL as modulo_id, NULL as completado, NULL as tipo_tema, NULL as nombre_tema
-            FROM cursos c WHERE c.id = :cid1
-
-            UNION ALL
-
-            SELECT 'tema' as _tipo, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, t.id as modulo_id, NULL as completado, t.tipo as tipo_tema, t.nombre as nombre_tema
-            FROM temas t WHERE t.curso_id = :cid2
-        ";
-        // El UNION ALL no es práctico con esquemas diferentes, así que usamos batch de queries separadas
-        // pero enviadas en una sola transacción para reducir round-trips.
-
-        // Estrategia: usar una sola query con subqueries laterales no es viable en PostgreSQL con este esquema.
-        // En cambio, agrupamos las queries más simples.
         
         $resultado = [];
-        
-        // Query 1: Curso + Inscripción (2 en 1)
         $sqlCurso = "SELECT c.*, 
                      EXISTS(SELECT 1 FROM inscripciones i WHERE i.usuario_id = :uid AND i.curso_id = :cid) as inscripto,
                      EXISTS(SELECT 1 FROM evaluaciones e WHERE e.curso_id = :cid2) as tiene_evaluacion
@@ -163,7 +149,6 @@ class ColeccionCursos extends Modelo
         ]);
         $resultado['curso'] = !empty($cursoData) ? $cursoData[0] : null;
         
-        // Query 2: Temas + Módulos + Progresos (todo junto)
         $sqlModulos = "SELECT m.*, 
                        COALESCE(p.completado, false) as completado,
                        p.id as progreso_id
@@ -177,10 +162,8 @@ class ColeccionCursos extends Modelo
             'cid2' => $cursoId
         ]);
         
-        // Query 3: Temas + Comentarios (2 en 1 no es viable, pero agrupamos)
         $resultado['temas'] = $this->queryBuilder->select('temas', ['curso_id' => $cursoId]);
         
-        // Query 4: Comentarios con nombre de usuario
         $sqlComentarios = "SELECT c.*, u.nombre as usuario_nombre 
                           FROM comentarios c 
                           JOIN usuarios u ON c.usuario_id = u.id 

@@ -14,7 +14,6 @@
             <div class="tarjeta">
                 <h2>Cursos Destacados</h2>
                 <a href="/cursos"><img src="/images/portadaCurso.jpg" alt="Imagen de un curso destacado"></a>
-                </a>
             </div>
             <div class="tarjeta">
                 <h2>Beneficios de la Plataforma</h2>
@@ -25,4 +24,3 @@
         </section>
     </main>
     <?php include "parts/footer.php" ?>
-</body>
