@@ -95,6 +95,12 @@ class ControladorCursos extends Controlador
         global $request;
         $moduloId = $request->get("modulo");
         $modulo = $this->modeloInstancia->getModulo($moduloId);
+
+        if (!$modulo) {
+            $this->redireccionarConError("/cursos", "⚠️ La unidad solicitada no existe.");
+            return;
+        }
+
         $cursoId = $modulo["curso_id"];
         $usuarioId = $_SESSION["usuario"]["id"];
 
@@ -148,6 +154,11 @@ class ControladorCursos extends Controlador
     }
     public function procesarAgregarCurso()
     {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && $_SERVER['CONTENT_LENGTH'] > 0) {
+            $this->redireccionarAtrasConError('⚠️ El tamaño de los archivos subidos excede el límite máximo permitido por el servidor.');
+            return;
+        }
+
         if (!$this->validarAdmin()) {
             $this->redireccionar("/login");
             exit;
@@ -215,14 +226,18 @@ class ControladorCursos extends Controlador
                 $contenidoUrl = $modulo['link'];
             }
             // Si no es link, verificar si se subió un archivo
-            elseif (
-                !empty($archivosModulo['name'][$indice]['archivo']) &&
-                $archivosModulo['error'][$indice]['archivo'] === 0
-            ) {
-                $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
-                if ($rutaSubida) {
-                    $contenidoTipo = 'archivo';
-                    $contenidoUrl = $rutaSubida;
+            elseif (!empty($archivosModulo['name'][$indice]['archivo'])) {
+                $errCode = $archivosModulo['error'][$indice]['archivo'];
+                if ($errCode === UPLOAD_ERR_OK) {
+                    $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
+                    if ($rutaSubida) {
+                        $contenidoTipo = 'archivo';
+                        $contenidoUrl = $rutaSubida;
+                    }
+                } else {
+                    $this->logger->error("Error PHP al subir archivo del módulo: " . $errCode);
+                    $this->redireccionarAtrasConError('⚠️ Error al subir el archivo del módulo #' . ($indice + 1) . '. Comprueba que no supere el tamaño permitido.');
+                    return;
                 }
             }
             if(is_null($contenidoUrl)){
@@ -263,8 +278,8 @@ class ControladorCursos extends Controlador
         }
 
         $curso = $this->modeloInstancia->get($idCurso);
-        if (!$curso) {
-            $this->redireccionarAtrasConError('⚠️ Curso no encontrado');
+        if (!$curso || is_null($curso->campos['id'])) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 
@@ -277,6 +292,11 @@ class ControladorCursos extends Controlador
 
     public function procesarEditarCurso()
     {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && $_SERVER['CONTENT_LENGTH'] > 0) {
+            $this->redireccionarAtrasConError('⚠️ El tamaño de los archivos subidos excede el límite máximo permitido por el servidor.');
+            return;
+        }
+
         if (!$this->validarAdmin()) {
             $this->redireccionar("/login");
             exit;
@@ -290,8 +310,8 @@ class ControladorCursos extends Controlador
         }
 
         $curso = $this->modeloInstancia->get($idCurso);
-        if (!$curso) {
-            $this->redireccionarAtrasConError('⚠️ Curso no encontrado');
+        if (!$curso || is_null($curso->campos['id'])) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 
@@ -362,13 +382,17 @@ class ControladorCursos extends Controlador
                 $contenidoUrl = $modulo['link'];
             }
             // Archivo subido
-            elseif (
-                !empty($archivosModulo['name'][$indice]['archivo']) &&
-                $archivosModulo['error'][$indice]['archivo'] === 0
-            ) {
-                $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
-                if ($rutaSubida) {
-                    $contenidoUrl = $rutaSubida;
+            elseif (!empty($archivosModulo['name'][$indice]['archivo'])) {
+                $errCode = $archivosModulo['error'][$indice]['archivo'];
+                if ($errCode === UPLOAD_ERR_OK) {
+                    $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
+                    if ($rutaSubida) {
+                        $contenidoUrl = $rutaSubida;
+                    }
+                } else {
+                    $this->logger->error("Error PHP al subir archivo del módulo: " . $errCode);
+                    $this->redireccionarAtrasConError('⚠️ Error al subir el archivo del módulo #' . ($indice + 1) . '. Comprueba que no supere el tamaño permitido.');
+                    return;
                 }
             }
 
@@ -514,8 +538,6 @@ class ControladorCursos extends Controlador
             $name = pathinfo($name, PATHINFO_FILENAME) . '.txt';
         }
 
-        // --- MIGRACIÓN A CLOUDINARY ---
-        // Intentar subir a Cloudinary si está configurado en el .env
         $cloudinary = new CloudinaryService($this->config, $this->logger);
         $urlNube = $cloudinary->subirArchivo($tmpName, $name);
         
@@ -523,7 +545,6 @@ class ControladorCursos extends Controlador
             return $urlNube; // Retorna la URL de internet segura
         }
 
-        // --- FALLBACK LOCAL ---
         // Si falló Cloudinary o no estaba configurado, guardar localmente en el volumen del disco del contenedor
         $nombreUnico = uniqid('file_', true) . '_' . md5($name) . '.' . $ext;
         $carpetaImagenes = __DIR__ . '/../../../public/uploads/';
