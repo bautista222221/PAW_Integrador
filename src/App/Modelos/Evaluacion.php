@@ -80,7 +80,7 @@ class Evaluacion extends Modelo
         // Insert evaluación
         $datos = $this->campos;
         unset($datos['id']);
-        $id = $this->queryBuilder->insert($this->table, $datos);
+        $id = $this->queryBuilder->insertConReturnId($this->table, $datos);
         $this->campos['id'] = $id;
 
         // Guardar preguntas y sus opciones

@@ -25,6 +25,5 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <script src="js/components/paw.js"></script>
     <script src="js/app.js" defer></script>
-    <script src="js/components/themeToggle.js" defer></script>
     <title><?= htmlspecialchars($titulo ?? 'Sin título') ?></title>
 </head>

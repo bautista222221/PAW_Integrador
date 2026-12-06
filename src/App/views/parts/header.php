@@ -14,9 +14,9 @@
                     <a href="/user-profile" class="nav-link profile-link"><i class="fa-solid fa-circle-user"></i> Mi perfil</a>
                 </li>
                 <?php if (($_SESSION['usuario']['tipo_usuario'] ?? '') === 'admin'): ?>
-                <li>
-                    <a href="/dashboard" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
-                </li>
+                    <li>
+                        <a href="/dashboard" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                    </li>
                 <?php endif; ?>
                 <li>
                     <a href="/logout" class="nav-btn nav-btn-outline">Cerrar sesión</a>

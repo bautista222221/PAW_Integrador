@@ -200,15 +200,19 @@ class ControladorCursos extends Controlador
             return;
         }
         $temas = $request->get("temario");
-        foreach ($temas as $orden => $temaTitulo) {
-            $temaDatos = [
-                'curso_id' => $cursoId,
-                'titulo' => $temaTitulo,
-            ];
+        if(isset($temas)){
+            foreach ($temas as $orden => $temaTitulo) {
+                if(trim($temaTitulo) != ""){
+                    $temaDatos = [
+                        'curso_id' => $cursoId,
+                        'titulo' => $temaTitulo,
+                    ];
 
-            if (!$this->modeloInstancia->guardarTema($temaDatos)) {
-                $this->redireccionarAtrasConError('⚠️ Error al guardar un tema');
-                return;
+                    if (!$this->modeloInstancia->guardarTema($temaDatos)) {
+                        $this->redireccionarAtrasConError('⚠️ Error al guardar un tema');
+                        return;
+                    }
+                }
             }
         }
 
@@ -425,8 +429,17 @@ class ControladorCursos extends Controlador
     }
 
     public function modeloIA()
-    {
+    {   
         header("Content-Type: application/json");
+
+        if(!$this->validarAdmin()){
+            http_response_code(403);
+            echo json_encode([
+                'error' => 'No tienes acceso a este recurso',
+                'code' => 403
+            ]);
+            return;
+        }
 
         $input = json_decode(file_get_contents("php://input"), true);
 

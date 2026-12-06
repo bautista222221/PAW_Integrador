@@ -28,6 +28,7 @@ class ControladorEvaluacion extends Controlador
     public function agregarEvaluacion()
     {
         if (!$this->validarAdmin()) {
+            $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
             return;
         }
 

@@ -41,7 +41,7 @@ class ColeccionEvaluacion extends Modelo
 
     public function crearOpcion(array $datos): bool
     {
-        return $this->queryBuilder->insertConReturnId($this->tableOpciones, $datos);
+        return $this->queryBuilder->insert($this->tableOpciones, $datos);
     }
 
     public function buscarPorId(string $id): ?array

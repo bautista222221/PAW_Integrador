@@ -101,7 +101,13 @@ class Controlador{
     // Redireccionar a la página anterior con un mensaje de error (post-back fallido)
     protected function redireccionarAtrasConError(string $mensaje)
     {
-        $referer = $_SERVER['HTTP_REFERER'] ?? '/';
+        $origen = $_SERVER['HTTP_REFERER'] ?? '';
+        $destino = '/';
+
+        if(!empty($origen)){
+            $url = parse_url($origen);
+        }
+
         $this->redireccionarConError($referer, $mensaje);
     }
 }

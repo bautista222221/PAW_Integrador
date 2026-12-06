@@ -39,8 +39,6 @@ $router->get("/agregar-curso", "ControladorCursos@agregarCurso");
 $router->post("/agregar-curso", "ControladorCursos@procesarAgregarCurso");
 $router->get("/editar-curso", "ControladorCursos@editarCurso");
 $router->post("/editar-curso", "ControladorCursos@procesarEditarCurso");
-$router->get("/agregar-unidades", "ControladorCursos@agregarUnidades");
-$router->post("/agregar-unidades", "ControladorCursos@procesarAgregarUnidades");
 $router->get("/agregar-evaluacion", "ControladorEvaluacion@agregarEvaluacion");
 $router->post("/agregar-evaluacion", "ControladorEvaluacion@procesarAgregarEvaluacion");
 $router->get("/editar-evaluacion", "ControladorEvaluacion@editarEvaluacion");

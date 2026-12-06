@@ -40,7 +40,7 @@ class Pregunta extends Modelo
     {
         $datos = $this->campos;
         unset($datos['id']);
-        $id = $this->queryBuilder->insert($this->table, $datos);
+        $id = $this->queryBuilder->insertConReturnId($this->table, $datos);
         $this->campos['id'] = $id;
 
         // Guardar opciones

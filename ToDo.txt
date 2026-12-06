@@ -1,0 +1,8 @@
+Pendiente:
+
+Controlador.php:
+- Finalizar la funcion de redireccionamiento hacia atras con chequeo de dominio para seguridad.
+
+Implementar proteccion contra CSRF
+
+En los comentarios no se evalua si un usuario esta inscripto en el curso

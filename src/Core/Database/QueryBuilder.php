@@ -94,7 +94,7 @@ class QueryBuilder
             $stmt->bindValue(":$campo", $valor, $tipo);
         }
         if ($stmt->execute()) {
-            return $this->pdo->lastInsertId(); // 👈 Esta línea te devuelve el ID insertado
+            return $this->pdo->lastInsertId();
         } else {
             return false;
         }

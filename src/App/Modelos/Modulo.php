@@ -64,10 +64,6 @@ class Modulo extends Modelo
 
     public function setUrl(string $url)
     {
-        $url = trim($url);
-        if (strlen($url) === 0) {
-            throw new InvalidValueFormatException("La URL no puede estar vacía.");
-        }
         $this->campos['url'] = $url;
     }
 

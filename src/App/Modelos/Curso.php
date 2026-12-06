@@ -137,7 +137,7 @@ class Curso extends Modelo
     }
 
     public function load($id){
-        $parametros = ['id' => $id]; // convertimos a array
+        $parametros = ['id' => $id];
         $resultado = $this->queryBuilder->select($this->table, $parametros);
         $record = current($resultado);
         if ($record && is_array($record)) {

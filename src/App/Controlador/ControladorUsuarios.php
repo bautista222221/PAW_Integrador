@@ -25,7 +25,7 @@ class ControladorUsuarios extends Controlador
     public function userProfile()
     {
         if (!isset($_SESSION['usuario'])) {
-            $this->redireccionarConError('/login', '⚠️ Debes iniciar sesión para acceder a tu perfil');
+            $this->redireccionarConError('/login', 'Debes iniciar sesión para acceder a tu perfil');
             return;
         }
         $usuario = $_SESSION['usuario'];
@@ -48,9 +48,8 @@ class ControladorUsuarios extends Controlador
 
     public function logout()
     {
-        session_unset();           // Limpiamos todas las variables de sesión
-        session_destroy();         // Destruimos la sesión
-        // Iniciar sesión temporalmente para pasar el flash message ya que acabamos de destruirla
+        session_unset();
+        session_destroy();
         session_start();
         $this->redireccionarConExito('/', '✅ Sesión cerrada exitosamente');
     }
@@ -58,36 +57,30 @@ class ControladorUsuarios extends Controlador
     public function procesarLogin()
     {
         global $request;
-        // Recoger los datos del formulario
         $email = $request->get('inputEmail');
         $password = $request->get('inputPassword');
 
         // Validación mínima de formato
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $_SESSION['error'] = '⚠️ El correo electrónico ingresado no es válido.';
-            $this->redireccionar("/login");
+            $this->redireccionarAtrasConError('El correo electrónico ingresado no es válido.');
             return;
         }
         if (empty($password)) {
-            $_SESSION['error'] = '⚠️ La contraseña no puede estar vacía.';
-            $this->redireccionar("/login");
+            $this->redireccionarAtrasConError('La contraseña no puede estar vacía.');
             return;
         }
         if (strlen($password) < 8) {
-            $_SESSION['error'] = '⚠️ La contraseña debe tener al menos 8 caracteres.';
-            $this->redireccionar("/login");
+            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
 
         $usuario = $this->modeloInstancia->autenticar($email, $password);
         if (empty($usuario)) {
-            $_SESSION['error'] = '⚠️ Correo electrónico o contraseña incorrectos.';
-            $this->redireccionar("/login");
+            $this->redireccionarAtrasConError('Correo electrónico o contraseña incorrectos.');
             return;
         }
         $_SESSION['usuario'] = $usuario->campos;
-        $_SESSION['success'] = '✅ ¡Sesión iniciada exitosamente!';
-        $this->redireccionar("/");
+        $this->redireccionarConExito("/", '¡Sesión iniciada exitosamente!');
         exit();
     }
 
@@ -107,8 +100,7 @@ class ControladorUsuarios extends Controlador
             empty($request->get('inputPassword')) ||
             empty($request->get('inputConfirmarPassword'))
         ) {
-            $_SESSION['error'] = '⚠️ Todos los campos obligatorios deben completarse.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse.');
             return;
         }
         // Recoger los datos del formulario
@@ -123,39 +115,33 @@ class ControladorUsuarios extends Controlador
         ];
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $_SESSION['error'] = '⚠️ El correo electrónico ingresado no es válido.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('El correo electrónico ingresado no es válido.');
             return;
         }
 
         if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $_SESSION['error'] = '⚠️ El nombre ingresado no es válido.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('El nombre ingresado no es válido.');
             return;
         }
 
         if (strlen($password) < 8) {
-            $_SESSION['error'] = '⚠️ La contraseña debe tener al menos 8 caracteres.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
 
         if ($password !== $confirmarPassword) {
-            $_SESSION['error'] = '⚠️ Las contraseñas no coinciden.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('Las contraseñas no coinciden.');
             return;
         }
 
         if ($this->modeloInstancia->existeEmail($email)) {
-            $_SESSION['error'] = '⚠️ El correo electrónico ya está registrado.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('El correo electrónico ya está registrado.');
             return;
         }
 
         // Crear un nuevo usuario
         if (!$this->modeloInstancia->crear($datos)) {
-            $_SESSION['error'] = '⚠️ Ocurrió un error al registrar el usuario.';
-            $this->redireccionar("/register");
+            $this->redireccionarAtrasConError('Ocurrió un error al registrar el usuario.');
             return;
         }
         // Auto-login del usuario recién registrado
@@ -164,8 +150,7 @@ class ControladorUsuarios extends Controlador
             $_SESSION['usuario'] = $usuarioCreado[0];
         }
         
-        $_SESSION['success'] = '✅ ¡Registro exitoso!';
-        $this->redireccionar("/user-profile");
+        $this->redireccionarConExito("/user-profile", '¡Registro exitoso!');
         exit();
     }
 
@@ -184,7 +169,7 @@ class ControladorUsuarios extends Controlador
             empty($request->get('password')) ||
             empty($request->get('confirmar_password'))
         ) {
-            $this->redireccionarAtrasConError('⚠️ Todos los campos obligatorios deben completarse');
+            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse');
             return;
         }
 
@@ -205,34 +190,34 @@ class ControladorUsuarios extends Controlador
         ];
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->redireccionarAtrasConError('⚠️ Email no valido');
+            $this->redireccionarAtrasConError('Email no valido');
             return;
         }
 
         if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $this->redireccionarAtrasConError('⚠️ Nombre no valido');
+            $this->redireccionarAtrasConError('Nombre no valido');
             return;
         }
 
         if (strlen($password) < 8) {
-            $this->redireccionarAtrasConError('⚠️ La contraseña debe tener al menos 8 caracteres');
+            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres');
             return;
         }
 
         if ($password !== $confirmarPassword) {
-            $this->redireccionarAtrasConError('⚠️ Las contraseña no coinciden');
+            $this->redireccionarAtrasConError('Las contraseña no coinciden');
             return;
         }
 
         // Actualizar el usuario
         if (!$this->modeloInstancia->actualizar($_SESSION['usuario']['id'], $datos)) {
-            $this->redireccionarAtrasConError('⚠️ Error al actualizar el usuario');
+            $this->redireccionarAtrasConError('Error al actualizar el usuario');
             return;
         }
 
         $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $datos);
         // Éxito: redirigir a página principal u otra
-        $this->redireccionarConExito('/user-profile', '✅ Usuario actualizado exitosamente'); // '/user-profile' es 'Mi perfil' en su sistema, aunque antes redirigía a '/mi-cuenta', veamos si '/mi-cuenta' es la ruta correcta. En sus rutas, '/user-profile' es la ruta para verPerfil. Vamos a redirigir a '/user-profile'.
+        $this->redireccionarConExito('/user-profile', 'Usuario actualizado exitosamente'); 
     }
 
     public function recuperarContrasenia()

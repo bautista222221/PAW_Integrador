@@ -75,7 +75,7 @@ class Router{
                 ]
             );
         } catch(Exception $e){
-            list($controlador, $metodo) = $this->getController($this->errorInterno, "GET");
+            list($controlador, $metodo) = $this->getController($this->internalError, "GET");
             $this->logger->error(
                 "Código: 500 - Error interno del Servidor", 
                 [
