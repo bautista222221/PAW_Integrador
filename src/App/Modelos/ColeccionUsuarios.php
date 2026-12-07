@@ -27,21 +27,13 @@ class ColeccionUsuarios extends Modelo
         $usuario->set($resultado[0]);
 
         // Intentar autenticar con hash seguro
-        if (password_verify($password, $usuario->campos['password'])) {
-            return $usuario;
+        if (!password_verify($password, $usuario->campos['password'])) {
+            return null;
         }
 
-        // Fallback y migración automática para contraseñas antiguas en texto plano
-        if ($password === $usuario->campos['password']) {
-            $nuevoHash = password_hash($password, PASSWORD_DEFAULT);
-            $this->actualizar($usuario->campos['id'], ['password' => $nuevoHash]);
-            $usuario->campos['password'] = $nuevoHash;
-            return $usuario;
-        }
-
-        return null;
+        return $usuario;
     }
-
+    
     public function actualizar($id, $datos)
     {
         return $this->queryBuilder->update($this->table, $datos, ["id" => $id]);

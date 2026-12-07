@@ -35,23 +35,4 @@
     <button class="hamburger-icon"><i class="fa-solid fa-bars"></i></button>
 </header>
 
-<?php
-// Renderizar banners de mensajes flash globales (success/error)
-if (isset($this) && method_exists($this, 'getFlash')):
-    $msgSuccess = $this->getFlash('success');
-    $msgError = $this->getFlash('error');
-    
-    if ($msgSuccess): ?>
-        <div class="alert-banner alert-success">
-            <span><?= htmlspecialchars($msgSuccess) ?></span>
-            <button onclick="this.parentElement.remove()">&times;</button>
-        </div>
-    <?php endif;
-    
-    if ($msgError): ?>
-        <div class="alert-banner alert-danger">
-            <span><?= htmlspecialchars($msgError) ?></span>
-            <button onclick="this.parentElement.remove()">&times;</button>
-        </div>
-    <?php endif;
-endif; ?>
+<?php include __DIR__ . "/flash.php" ?>

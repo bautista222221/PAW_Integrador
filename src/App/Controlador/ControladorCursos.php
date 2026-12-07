@@ -1,6 +1,7 @@
 <?php
 
 namespace PAW\src\App\Controlador;
+
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionCursos;
 use PAW\src\Core\Services\CloudinaryService;
@@ -50,21 +51,21 @@ class ControladorCursos extends Controlador
         global $request;
         $cursoId = $request->get('id');
         $usuarioId = $_SESSION["usuario"]["id"];
-        
+
         // Cargar todo en la menor cantidad de queries posible (4 en vez de 7+)
         $data = $this->modeloInstancia->getCursoCompleto((int)$cursoId, (int)$usuarioId);
-        
+
         $cursoData = $data['curso'];
         if (!$cursoData) {
             $this->redireccionar("/cursos");
             exit;
         }
-        
+
         // Construir objeto Curso a partir de los datos ya cargados
         $curso = new \PAW\src\App\Modelos\Curso();
         $curso->setQueryBuilder($this->modeloInstancia->queryBuilder);
         $curso->set($cursoData);
-        
+
         $temas = $data['temas'];
         $modulos = $data['modulos'];
         $recomendaciones = $curso->campos['recomendaciones'] ?? [];
@@ -72,7 +73,7 @@ class ControladorCursos extends Controlador
         $tieneEvaluacion = (bool)$cursoData['tiene_evaluacion'];
         $comentarios = $data['comentarios'];
         $permiso = $this->validarAdmin();
-        
+
         // Crear progresos solo para módulos que no los tienen (progreso_id = null)
         foreach ($modulos as &$modulo) {
             if (empty($modulo['progreso_id'])) {
@@ -83,7 +84,7 @@ class ControladorCursos extends Controlador
             }
         }
         unset($modulo);
-        
+
         $evaluacionData = $tieneEvaluacion ? [true] : [];
         $titulo = htmlspecialchars($curso->campos['titulo'] ?? 'Curso no encontrado');
         require $this->viewsDir . 'curso.view.php';
@@ -114,10 +115,10 @@ class ControladorCursos extends Controlador
         $recursoTipo = $modulo["tipo"];
         $recursoUrl = $modulo["url"];
         $this->modeloInstancia->marcarCompletado($moduloId, $cursoId, $usuarioId);
-        
+
         // Obtener y ordenar todos los módulos del curso por su campo orden
         $modulos = $this->modeloInstancia->getModulosCurso($cursoId);
-        usort($modulos, function($a, $b) {
+        usort($modulos, function ($a, $b) {
             return (int)($a['orden'] ?? 0) <=> (int)($b['orden'] ?? 0);
         });
 
@@ -170,6 +171,10 @@ class ControladorCursos extends Controlador
         $creado_por = $_SESSION["usuario"]["id"];
         $nivel = $request->get("nivel");
         $duracion = (int) $request->get("duracion");
+        if ($duracion <= 0) {
+            $this->redireccionarAtrasConError('⚠️ La duración debe ser mayor a 0 horas.');
+            return;
+        }
 
         // Imagen del curso
         $rutaImagenCurso = null;
@@ -200,9 +205,9 @@ class ControladorCursos extends Controlador
             return;
         }
         $temas = $request->get("temario");
-        if(isset($temas)){
+        if (isset($temas)) {
             foreach ($temas as $orden => $temaTitulo) {
-                if(trim($temaTitulo) != ""){
+                if (trim($temaTitulo) != "") {
                     $temaDatos = [
                         'curso_id' => $cursoId,
                         'titulo' => $temaTitulo,
@@ -244,7 +249,7 @@ class ControladorCursos extends Controlador
                     return;
                 }
             }
-            if(is_null($contenidoUrl)){
+            if (is_null($contenidoUrl)) {
                 $contenidoUrl = "";
             }
 
@@ -324,7 +329,11 @@ class ControladorCursos extends Controlador
         $recomendaciones = $request->get("recomendaciones_json") ?? null;
         $nivel = $request->get("nivel");
         $duracion = (int) $request->get("duracion");
-
+        if ($duracion <= 0) {
+            $this->redireccionarAtrasConError('⚠️ La duración debe ser mayor a 0 horas.');
+            return;
+        }
+        
         // Imagen del curso (preservar anterior si no se sube una nueva)
         $rutaImagenCurso = $curso->campos['imagen'];
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -429,10 +438,10 @@ class ControladorCursos extends Controlador
     }
 
     public function modeloIA()
-    {   
+    {
         header("Content-Type: application/json");
 
-        if(!$this->validarAdmin()){
+        if (!$this->validarAdmin()) {
             http_response_code(403);
             echo json_encode([
                 'error' => 'No tienes acceso a este recurso',
@@ -463,7 +472,7 @@ class ControladorCursos extends Controlador
         // Obtener recomendaciones
         $resultado = $iaService->obtenerRecomendaciones($titulo, $descripcion, $temario);
 
-        $recomendaciones = array_filter($resultado["recomendaciones"] ?? [], function($rec) {
+        $recomendaciones = array_filter($resultado["recomendaciones"] ?? [], function ($rec) {
             return isset($rec["tipo"]) && isset($rec["titulo"]);
         });
 
@@ -515,11 +524,11 @@ class ControladorCursos extends Controlador
     {
         $this->validarSesion();
         global $request;
-        
+
         $cursoId = $request->get("curso_id");
         $contenido = trim($request->get("contenido"));
         $usuarioId = $_SESSION["usuario"]["id"];
-        
+
         if (!empty($contenido)) {
             $datosComentario = [
                 "curso_id" => $cursoId,
@@ -528,7 +537,7 @@ class ControladorCursos extends Controlador
             ];
             $this->modeloInstancia->guardarComentario($datosComentario);
         }
-        
+
         $this->redireccionar("/curso?id=" . urlencode($cursoId));
     }
 
@@ -553,7 +562,7 @@ class ControladorCursos extends Controlador
 
         $cloudinary = new CloudinaryService($this->config, $this->logger);
         $urlNube = $cloudinary->subirArchivo($tmpName, $name);
-        
+
         if ($urlNube) {
             return $urlNube; // Retorna la URL de internet segura
         }

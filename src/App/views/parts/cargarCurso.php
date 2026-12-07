@@ -30,7 +30,7 @@
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <div class = "tema-item">
+                <div class="tema-item">
                     <label for="tema-0" class="form-label">Tema 1</label>
                     <input type="text" class="form-control mb-2" id="tema-0" name="temario[]" required>
                 </div>
@@ -46,7 +46,7 @@
 
             <div id="cargandoIA" class="alert alert-warning d-flex align-items-center mt-2" style="display:none;">
                 <svg class="spinner-border flex-shrink-0 me-2" role="status" style="width: 1.5rem; height: 1.5rem;" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle class="spinner-path" cx="8" cy="8" r="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle class="spinner-path" cx="8" cy="8" r="7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 </svg>
                 <strong>Consultando IA...</strong> Por favor, espere.
             </div>
@@ -59,8 +59,8 @@
     <section class="sec-cursos" aria-labelledby="modulos-curso">
         <h2 id="modulos-curso">Módulos</h2>
         <article id="modulos-container" class="modulo" aria-label="Módulos del curso"
-                 data-is-edit="<?= isset($curso) ? 'true' : 'false' ?>"
-                 data-modulos="<?= isset($modulos) && !empty($modulos) ? htmlspecialchars(json_encode($modulos), ENT_QUOTES, 'UTF-8') : '[]' ?>">
+            data-is-edit="<?= isset($curso) ? 'true' : 'false' ?>"
+            data-modulos="<?= isset($modulos) && !empty($modulos) ? htmlspecialchars(json_encode($modulos), ENT_QUOTES, 'UTF-8') : '[]' ?>">
             <!-- Los módulos se cargarán dinámicamente mediante JS para mantener consistencia de índices -->
         </article>
         <button class="btnCursoAdd" type="button" onclick="agregarModulo()">Agregar otro módulo</button>
@@ -92,7 +92,7 @@
 
         <fieldset class="mb-3">
             <legend>Duración estimada (Horas)</legend>
-            <input type="number" class="form-control" id="duracion" name="duracion" placeholder="Ej: 4" value="<?= isset($curso) ? htmlspecialchars($curso->campos['duracion']) : '' ?>">
+            <input type="number" class="form-control" id="duracion" name="duracion" min="1" required placeholder="Ej: 4" value="<?= isset($curso) ? htmlspecialchars($curso->campos['duracion']) : '' ?>">
         </fieldset>
     </section>
 

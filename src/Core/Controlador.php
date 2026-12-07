@@ -98,16 +98,27 @@ class Controlador{
         $this->redireccionar($destino);
     }
 
-    // Redireccionar a la página anterior con un mensaje de error (post-back fallido)
+    // Vuelve a la página anterior mostrando un mensaje de error
     protected function redireccionarAtrasConError(string $mensaje)
     {
-        $origen = $_SERVER['HTTP_REFERER'] ?? '';
-        $destino = '/';
+        $this->redireccionarConError($this->paginaAnterior(), $mensaje);
+    }
 
-        if(!empty($origen)){
-            $url = parse_url($origen);
+    // Devuelve la ruta de la página anterior, solo si pertenece a nuestro sitio
+    private function paginaAnterior(): string
+    {
+        $url = parse_url($_SERVER['HTTP_REFERER'] ?? '') ?: [];
+
+        $origen = $url['host'] ?? '';
+        if (isset($url['port'])) {
+            $origen .= ':' . $url['port'];
         }
 
-        $this->redireccionarConError($referer, $mensaje);
+        if ($origen !== $_SERVER['HTTP_HOST']) {
+            return '/';
+        }
+
+        $ruta = '/' . ltrim($url['path'] ?? '', '/');
+        return isset($url['query']) ? $ruta . '?' . $url['query'] : $ruta;
     }
 }

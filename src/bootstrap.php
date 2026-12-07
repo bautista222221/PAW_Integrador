@@ -21,7 +21,23 @@ $connectionBuilder->setLogger($log);
 $connection = $connectionBuilder->make($config);
 
 $whoops = new \Whoops\Run;
-$whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
+
+if ($config->get('APP_ENV') === 'development') {
+    // En desarrollo: detalle completo del error
+    $whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
+} else {
+    // En producción: se registra en el log y el usuario ve una página genérica
+    $whoops->pushHandler(function ($error) use ($log) {
+        $log->error($error->getMessage(), [
+            'archivo' => $error->getFile(),
+            'linea' => $error->getLine(),
+        ]);
+        $titulo = 'PAD - Error interno';
+        require __DIR__ . '/App/views/500.view.php';
+        return \Whoops\Handler\Handler::QUIT;
+    });
+}
+
 $whoops->register();
 
 $request = new Request;
