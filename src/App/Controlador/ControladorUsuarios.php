@@ -5,6 +5,7 @@ namespace PAW\src\App\Controlador;
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionUsuarios;
 use PAW\src\Core\Security\Sesion;
+use PAW\src\App\Modelos\ColeccionIntentosLogin;
 
 class ControladorUsuarios extends Controlador
 {
@@ -72,12 +73,22 @@ class ControladorUsuarios extends Controlador
             $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
+        $intentos = new ColeccionIntentosLogin;
+        $intentos->setQueryBuilder($this->modeloInstancia->queryBuilder);
+
+        if ($intentos->estaBloqueado($email)) {
+            $this->logger->warning('Login bloqueado por intentos fallidos', ['correo' => $email]);
+            $this->redireccionarAtrasConError('Demasiados intentos fallidos. Probá de nuevo en unos minutos.');
+            return;
+        }
 
         $usuario = $this->modeloInstancia->autenticar($email, $password);
         if (empty($usuario)) {
+            $intentos->registrarFallo($email);
             $this->redireccionarAtrasConError('Correo electrónico o contraseña incorrectos.');
             return;
         }
+        $intentos->limpiar($email);
         Sesion::guardarUsuario($usuario->campos);
         $this->redireccionarConExito("/", '¡Sesión iniciada exitosamente!');
         exit();
