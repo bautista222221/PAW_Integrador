@@ -3,7 +3,7 @@ let moduloIndex = 0;
 function agregarModulo(datos = null) {
     const container = document.getElementById('modulos-container');
     if (!container) return;
-    
+
     const isEdit = container.dataset.isEdit === 'true';
 
     const art = document.createElement('article');
@@ -82,23 +82,23 @@ function eliminarRecursoArchivo(index) {
     if (!confirm("¿Estás seguro de que deseas eliminar este archivo adjunto?")) {
         return;
     }
-    
+
     // 1. Poner en blanco el input hidden de url_existente para que PHP entienda que se eliminó
     const inputUrlExistente = document.getElementById(`url-existente-${index}`);
     if (inputUrlExistente) {
         inputUrlExistente.value = "";
     }
-    
+
     // 2. Ocultar / borrar el bloque visual del archivo actual
     const infoBox = document.getElementById(`archivo-info-box-${index}`);
     if (infoBox) {
         infoBox.remove();
     }
-    
+
     // 3. Habilitar y limpiar el input de link y de archivo
     const linkInput = document.getElementById(`contenido-link-${index}`);
     const fileInput = document.getElementById(`contenido-archivo-${index}`);
-    
+
     if (linkInput) {
         linkInput.disabled = false;
         linkInput.value = "";
@@ -186,7 +186,8 @@ function consultarIA() {
     fetch("modelo-ia", {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
         },
         body: JSON.stringify({
             titulo: titulo,
@@ -194,43 +195,43 @@ function consultarIA() {
             temario: temas
         })
     })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Error en la solicitud a la IA");
-        }
-        return response.json();
-    })
-    .then(data => {
-        cargando.style.display = "none";
-        contenedor.style.display = "block";
-
-        if (data.error) {
-            contenedor.classList.remove("alert-info");
-            contenedor.classList.add("alert-danger");
-            contenedor.innerHTML = `<strong>Error:</strong> ${data.error}`;
-        } else {
-            const recomendaciones = data.recomendaciones;
-            if (!Array.isArray(recomendaciones) || recomendaciones.length === 0) {
-                contenedor.innerHTML = "No se encontraron recomendaciones.";
-                return;
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Error en la solicitud a la IA");
             }
+            return response.json();
+        })
+        .then(data => {
+            cargando.style.display = "none";
+            contenedor.style.display = "block";
 
-            // Guardamos en global
-            window.recomendacionesGlobal = recomendaciones;
+            if (data.error) {
+                contenedor.classList.remove("alert-info");
+                contenedor.classList.add("alert-danger");
+                contenedor.innerHTML = `<strong>Error:</strong> ${data.error}`;
+            } else {
+                const recomendaciones = data.recomendaciones;
+                if (!Array.isArray(recomendaciones) || recomendaciones.length === 0) {
+                    contenedor.innerHTML = "No se encontraron recomendaciones.";
+                    return;
+                }
 
-            // Render UI
-            contenedor.classList.remove("alert-danger");
-            contenedor.classList.add("alert-info");
+                // Guardamos en global
+                window.recomendacionesGlobal = recomendaciones;
 
-            contenedor.innerHTML = `
+                // Render UI
+                contenedor.classList.remove("alert-danger");
+                contenedor.classList.add("alert-info");
+
+                contenedor.innerHTML = `
                 <strong>Recomendaciones IA:</strong>
                 <div id="recomendaciones-lista" class="mt-2 mb-3"></div>
                 <button type="button" class="btn btn-sm btn-secondary" onclick="agregarRecomendacionManual()">Agregar recomendación</button>
             `;
 
-            renderizarRecomendaciones();
-        }
-    });
+                renderizarRecomendaciones();
+            }
+        });
 }
 
 function renderizarRecomendaciones() {
@@ -315,7 +316,7 @@ function agregarRecomendacionManual() {
 }
 
 // Escuchar cambios en inputs y textareas para sincronizar automáticamente
-document.addEventListener("input", function(e) {
+document.addEventListener("input", function (e) {
     if (e.target.matches('[data-field]')) {
         actualizarRecomendacionesJSON();
     }

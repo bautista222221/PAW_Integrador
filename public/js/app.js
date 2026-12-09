@@ -24,8 +24,8 @@ class appPAW {
 				new DragAndDropArchivo("#dropzone", "#recursoArchivo", "#preview");
 			});
 			PAW.cargarScript("EnlaceRecurso", "js/components/enlaceRecurso.js", () => {
-				 new EnlaceRecurso(
-					"#usarEnlace","#zonaEnlace", "#dropzone", "#botonSeleccionarArchivo", "#recursoArchivo", 
+				new EnlaceRecurso(
+					"#usarEnlace", "#zonaEnlace", "#dropzone", "#botonSeleccionarArchivo", "#recursoArchivo",
 					"#recursoLink", "#preview"
 				);
 			})

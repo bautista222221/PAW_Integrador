@@ -251,7 +251,7 @@ header h1 {
 }
 
 /* Header Action Buttons */
-.nav-bar li a.nav-btn {
+.nav-bar li .nav-btn {
     padding: 0.55rem 1.35rem;
     font-family: var(--font-heading);
     font-weight: 600;
@@ -265,26 +265,26 @@ header h1 {
     border: none;
 }
 
-.nav-bar li a.nav-btn-solid {
+.nav-bar li .nav-btn-solid {
     background-color: var(--color-accent-teal);
     color: #ffffff !important;
     box-shadow: 0 4px 10px rgba(20, 184, 166, 0.2);
     border: none;
 }
 
-.nav-bar li a.nav-btn-solid:hover {
+.nav-bar li .nav-btn-solid:hover {
     background-color: var(--color-accent-teal-hover);
     transform: translateY(-1px);
     box-shadow: 0 4px 15px rgba(20, 184, 166, 0.35);
 }
 
-.nav-bar li a.nav-btn-outline {
+.nav-bar li .nav-btn-outline {
     border: 1px solid var(--border-color);
     background-color: transparent;
     color: var(--text-secondary) !important;
 }
 
-.nav-bar li a.nav-btn-outline:hover {
+.nav-bar li .nav-btn-outline:hover {
     border-color: var(--text-muted);
     background-color: var(--bg-card-hover);
     color: var(--text-primary) !important;
@@ -2190,7 +2190,7 @@ footer h3 {
         font-size: 1rem;
     }
 
-    .nav-bar li a.nav-btn {
+    .nav-bar li .nav-btn {
         width: 100%;
         box-sizing: border-box;
         border-radius: var(--radius-sm);

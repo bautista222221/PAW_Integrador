@@ -233,7 +233,7 @@ function eliminarOpcionRow(button, qIndex, tipo) {
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.querySelector('.form-cargarEvaluacion');
     if (form) {
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', function (e) {
             const questionCards = document.querySelectorAll('.preguntas-list-container .pregunta-card');
             if (questionCards.length === 0) {
                 e.preventDefault();
@@ -246,7 +246,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (container) {
         const rawData = container.dataset.preguntas;
         let preguntasIniciales = [];
-        
+
         try {
             if (rawData) {
                 preguntasIniciales = JSON.parse(rawData);

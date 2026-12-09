@@ -7,6 +7,7 @@
     <main class="contenedor-formulario">
         <section class="container">
             <form class="form-box" action="/recuperar-contrasenia" method="POST">
+                <?php include "parts/csrf.php" ?>
                 <h1 class="form-title">Recuperar contraseña</h1>
                 <p class="text-muted text-center mb-4" style="font-size: 0.9rem; text-align: center;">
                     Ingresá el correo electrónico asociado a tu cuenta y te enviaremos las instrucciones para restablecer tu contraseña.

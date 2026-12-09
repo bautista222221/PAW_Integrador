@@ -37,10 +37,10 @@ class Dashboard {
             (!tema && window.matchMedia('(prefers-color-scheme: light)').matches);
 
         return {
-            muted:     esClaro ? '#4b5563' : '#9ca3af',   // Texto de ejes
+            muted: esClaro ? '#4b5563' : '#9ca3af',   // Texto de ejes
             secondary: esClaro ? '#1f2937' : '#d1d5db',   // Texto principal de ejes
-            grid:      esClaro ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.05)',
-            legend:    esClaro ? '#374151' : '#d1d5db',
+            grid: esClaro ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.05)',
+            legend: esClaro ? '#374151' : '#d1d5db',
         };
     }
 
@@ -94,10 +94,10 @@ class Dashboard {
         const datos = await this.fetchJSON(Dashboard.API_BASE + '/stats');
         if (!datos) return;
 
-        this.animarContador('kpi-usuarios',   datos.usuarios);
-        this.animarContador('kpi-cursos',     datos.cursos);
-        this.animarContador('kpi-aprobados',  datos.evaluaciones_aprobadas);
-        this.animarContador('kpi-tickets',    datos.tickets_soporte);
+        this.animarContador('kpi-usuarios', datos.usuarios);
+        this.animarContador('kpi-cursos', datos.cursos);
+        this.animarContador('kpi-aprobados', datos.evaluaciones_aprobadas);
+        this.animarContador('kpi-tickets', datos.tickets_soporte);
     }
 
     /**
@@ -110,7 +110,7 @@ class Dashboard {
         if (!el) return;
 
         const duracion = 900; // ms
-        const inicio   = performance.now();
+        const inicio = performance.now();
 
         const paso = (ahora) => {
             const progreso = Math.min((ahora - inicio) / duracion, 1);
@@ -309,13 +309,13 @@ class Dashboard {
             data: {
                 labels,
                 datasets: [{
-                    label:           opciones.label || '',
+                    label: opciones.label || '',
                     data,
                     backgroundColor: colores,
-                    borderColor:     opciones.borderColor || colores,
-                    borderWidth:     tipo === 'line' ? 2 : 0,
-                    borderRadius:    tipo === 'bar' ? 6 : 0,
-                    fill:            tipo === 'line',
+                    borderColor: opciones.borderColor || colores,
+                    borderWidth: tipo === 'line' ? 2 : 0,
+                    borderRadius: tipo === 'bar' ? 6 : 0,
+                    fill: tipo === 'line',
                 }],
             },
             options: {
@@ -360,10 +360,10 @@ class Dashboard {
      * Destruye todos los gráficos y vuelve a cargar todo.
      */
     async refresh() {
-        const btn  = document.getElementById('btn-refresh-dashboard');
+        const btn = document.getElementById('btn-refresh-dashboard');
         const icon = btn?.querySelector('i');
 
-        if (btn)  btn.disabled = true;
+        if (btn) btn.disabled = true;
         if (icon) icon.classList.add('fa-spin');
 
         Object.values(this.charts).forEach(c => c.destroy());
@@ -371,7 +371,7 @@ class Dashboard {
 
         await this.init();
 
-        if (btn)  btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (icon) icon.classList.remove('fa-spin');
     }
 

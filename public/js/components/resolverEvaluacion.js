@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const lists = document.querySelectorAll('.sortable-list');
-    
+
     lists.forEach(list => {
         let draggedItem = null;
 

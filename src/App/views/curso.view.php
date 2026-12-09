@@ -4,7 +4,7 @@
     <?php include "parts/header.php"; ?>
     <main class="curso-detalle">
         <?php if (isset($curso) && is_object($curso) && isset($curso->campos)): ?>
-            <h2 class= "titulo-curso-principal"><?= htmlspecialchars($curso->campos['titulo']) ?></h2>
+            <h2 class="titulo-curso-principal"><?= htmlspecialchars($curso->campos['titulo']) ?></h2>
             <div class="curso-detalle-img-wrapper" style="width: 100%; height: 320px; overflow: hidden; border-radius: var(--radius-md); box-shadow: var(--shadow-md); margin-bottom: 2rem;">
                 <?php if (!empty($curso->campos['imagen'])): ?>
                     <img src="<?= htmlspecialchars($curso->campos['imagen']) ?>" alt="Imagen de <?= htmlspecialchars($curso->campos['titulo']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
@@ -25,6 +25,7 @@
             </section>
             <?php if (!$inscripto): ?>
                 <form action="/inscribirse" method="POST" class="form-inscripcion">
+                    <?php include "parts/csrf.php" ?>
                     <input type="hidden" name="curso_id" value="<?= htmlspecialchars($curso->campos['id']) ?>">
                     <button type="submit" class="btn-inscribirse"><i class="fa-solid fa-user-plus"></i> Inscribirse al Curso</button>
                 </form>
@@ -115,6 +116,7 @@
 
                 <?php if ($inscripto): ?>
                     <form action="/comentario/agregar" method="POST" class="form-box">
+                        <?php include "parts/csrf.php" ?>
                         <input type="hidden" name="curso_id" value="<?= htmlspecialchars($curso->campos['id']) ?>">
                         <fieldset class="input-box">
                             <label for="contenido">Deja tu consulta o aporte:</label>

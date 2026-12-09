@@ -4,6 +4,7 @@
     <main class="register-main">
         <section class="container">
             <form class="form-box" action="/register" method="post">
+                <?php include "parts/csrf.php" ?>
                 <h1 class="subtitulo">Registrarse</h1>
 
                 <?php include "parts/flash.php" ?>

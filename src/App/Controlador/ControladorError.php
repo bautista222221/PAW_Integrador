@@ -17,4 +17,11 @@ class ControladorError extends Controlador
         http_response_code(500);
         require $this->viewsDir . '500.view.php';
     }
+
+    public function accesoDenegado()
+    {
+        http_response_code(403);
+        $titulo = 'PAD - Pedido rechazado';
+        require $this->viewsDir . '403.view.php';
+    }
 }

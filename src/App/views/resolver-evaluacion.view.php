@@ -4,6 +4,7 @@
     <?php include "parts/header.php" ?>
     <main>
         <form class="form-evalucion" action="/resolver-evaluacion" method="POST">
+            <?php include "parts/csrf.php" ?>
             <!-- Curso asociado a la evaluación -->
             <input type="hidden" name="id_curso" value="<?= htmlspecialchars($_GET['curso'] ?? '') ?>">
 
@@ -41,7 +42,7 @@
                         // Barajar opciones para que aparezcan en orden aleatorio
                         $opciones = $preg['opciones'];
                         shuffle($opciones);
-                        ?>
+                    ?>
                         <div class="ordenar-container">
                             <p class="ordenar-instruccion"><i class="fa-solid fa-arrows-up-down"></i> Arrastrá los elementos para ordenarlos de arriba hacia abajo (el de más arriba es la posición 1):</p>
                             <ul class="sortable-list">

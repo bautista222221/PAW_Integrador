@@ -33,8 +33,8 @@ class EnlaceRecurso {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  new EnlaceRecurso(
-    "#usarEnlace","#zonaEnlace", "#dropzone", "#botonSeleccionarArchivo", "#recursoArchivo", 
-    "#recursoLink", "#preview"
-  );
+	new EnlaceRecurso(
+		"#usarEnlace", "#zonaEnlace", "#dropzone", "#botonSeleccionarArchivo", "#recursoArchivo",
+		"#recursoLink", "#preview"
+	);
 });

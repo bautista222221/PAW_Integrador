@@ -19,7 +19,10 @@
                     </li>
                 <?php endif; ?>
                 <li>
-                    <a href="/logout" class="nav-btn nav-btn-outline">Cerrar sesión</a>
+                    <form action="/logout" method="post">
+                        <?php include __DIR__ . "/csrf.php" ?>
+                        <button type="submit" class="nav-btn nav-btn-outline">Cerrar sesión</button>
+                    </form>
                 </li>
             <?php else: ?>
                 <li>

@@ -1,4 +1,6 @@
 <form class="form-cargarCurso" action="<?= isset($curso) ? '/editar-curso' : '/agregar-curso' ?>" method="POST" enctype="multipart/form-data">
+    <?php include __DIR__ . "/csrf.php" ?>
+
     <?php if (isset($curso)): ?>
         <input type="hidden" name="id_curso" value="<?= htmlspecialchars($curso->campos['id']) ?>">
     <?php endif; ?>

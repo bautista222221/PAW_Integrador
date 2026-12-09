@@ -76,7 +76,10 @@
             <!-- Logout -->
             <section>
                 <h3>Salir</h3>
-                <a href="/logout" class="btn btn-logout">Cerrar sesión</a>
+                <form action="/logout" method="post">
+                    <?php include "parts/csrf.php" ?>
+                    <button type="submit" class="btn btn-logout">Cerrar sesión</button>
+                </form>
             </section>
         </section>
     </main>

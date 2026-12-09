@@ -71,6 +71,7 @@
                 <h3>Envíanos un mensaje</h3>
                 <div class="soporte-form-box">
                     <form action="/soporte" method="POST" class="soporte-form">
+                        <?php include "parts/csrf.php" ?>
                         <fieldset class="form-group-soporte">
                             <label for="nombre">Nombre Completo</label>
                             <div class="input-wrapper-soporte">

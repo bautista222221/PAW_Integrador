@@ -4,6 +4,7 @@
     <main class="login-main">
         <section class="container">
             <form class="form-box" action="/login" method="post">
+                <?php include "parts/csrf.php" ?>
                 <h1 class="subtitulo">Iniciar Sesión</h1>
 
                 <?php include "parts/flash.php" ?>

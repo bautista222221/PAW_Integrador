@@ -72,7 +72,7 @@ $router->post("/register", "ControladorUsuarios@procesarRegistro");
 $router->get("/recuperar-contrasenia", "ControladorUsuarios@recuperarContrasenia");
 $router->post("/recuperar-contrasenia", "ControladorUsuarios@procesarRecuperarContrasenia");
 $router->get("/user-profile", "ControladorUsuarios@userProfile");
-$router->get("/logout", "ControladorUsuarios@logout");
+$router->post("/logout", "ControladorUsuarios@logout");
 $router->post("/modelo-ia", "ControladorCursos@modeloIA");
 $router->get('/cantidad-inscriptos', 'ControladorInscripcion@cantidadInscriptos');
 $router->get('/listar-inscriptos', 'ControladorInscripcion@listarInscriptos');
