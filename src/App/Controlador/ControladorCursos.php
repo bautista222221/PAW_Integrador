@@ -2,6 +2,7 @@
 
 namespace PAW\src\App\Controlador;
 
+use finfo;
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionCursos;
 use PAW\src\Core\Services\CloudinaryService;
@@ -547,33 +548,51 @@ class ControladorCursos extends Controlador
 
     private function procesarArchivoSubido(array $files, $key = null): ?string
     {
-        $name = $key !== null ? ($files['name'][$key]['archivo'] ?? null) : ($files['name'] ?? null);
-        $tmpName = $key !== null ? ($files['tmp_name'][$key]['archivo'] ?? null) : ($files['tmp_name'] ?? null);
-        $error = $key !== null ? ($files['error'][$key]['archivo'] ?? null) : ($files['error'] ?? null);
+        $name = $key !== null 
+            ? ($files['name'][$key]['archivo'] ?? null) 
+            : ($files['name'] ?? null);
 
-        if (!$name || $error !== 0) {
+        $tmpName = $key !== null 
+            ? ($files['tmp_name'][$key]['archivo'] ?? null) 
+            : ($files['tmp_name'] ?? null);
+
+        $error = $key !== null 
+            ? ($files['error'][$key]['archivo'] ?? null) 
+            : ($files['error'] ?? null);
+
+        if(!$name || $tmpName || $error !== UPLOAD_ERR_OK){
+            return null;
+        }
+        
+
+        // Validar el archivo
+        $archivoValidado = $this->validarArchivoSubido($tmpName, $name);
+
+        if($archivoValidado === null){
+            $this->logger->warning("Archivo subido no válido: " . $name);
             return null;
         }
 
-        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $ext = $archivoValidado["extension"];
 
-        // Lista negra de extensiones prohibidas para evitar vulnerabilidad de Ejecución Remota de Código (RCE)
-        $extensionesProhibidas = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'sh', 'exe', 'cgi', 'pl', 'jsp', 'asp', 'aspx', 'fcgi'];
-        if (in_array($ext, $extensionesProhibidas)) {
-            $ext = 'txt'; // Desarmar el script convirtiéndolo en texto plano inocuo
-            $name = pathinfo($name, PATHINFO_FILENAME) . '.txt';
-        }
+        // Guardar con nombre aleatorio.
+        $nombreUnico = bin2hex(random_bytes(16)) . '.' . $ext;
 
         $cloudinary = new CloudinaryService($this->config, $this->logger);
-        $urlNube = $cloudinary->subirArchivo($tmpName, $name);
+
+        $urlNube = $cloudinary->subirArchivo($tmpName, $nombreUnico);
 
         if ($urlNube) {
             return $urlNube; // Retorna la URL de internet segura
         }
 
         // Si falló Cloudinary o no estaba configurado, guardar localmente en el volumen del disco del contenedor
-        $nombreUnico = uniqid('file_', true) . '_' . md5($name) . '.' . $ext;
         $carpetaImagenes = __DIR__ . '/../../../public/uploads/';
+
+        if(!is_dir($carpetaImagenes) || !is_writable($carpetaImagenes)){
+            return null;
+        }
+        
         $destino = $carpetaImagenes . $nombreUnico;
 
         if (move_uploaded_file($tmpName, $destino)) {
@@ -581,5 +600,50 @@ class ControladorCursos extends Controlador
         }
 
         return null;
+    }
+
+    private function validarArchivoSubido(String $tmpName, String $nombreOriginal): ?array
+    {
+        if (!is_uploaded_file($tmpName)) {
+            return null;
+        }
+
+        $tamanioMaximo = 20 * 1024 * 1024; // 20 MB
+
+        if(filesize($tmpName) > $tamanioMaximo) {
+            return null;
+        }
+
+        // WhiteList de extensiones y MIME Type esperado.
+        $tiposPermitidos = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'gif' => ['image/gif'],
+            'webp' => ['image/webp'],
+            'mp3' => ['audio/mpeg'],
+            'wav' => ['audio/wav', 'audio/x-wav', 'audio/vnd.wave'],
+            'ogg' => ['audio/ogg']
+        ];
+
+        $extension = strtolower(pathinfo($nombreOriginal, PATHINFO_EXTENSION));
+
+        if(!isset($tiposPermitidos[$extension])) {
+            return null;
+        }
+
+        // Validar MIME Type del archivo subido
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmpName);
+
+        if(!in_array($mime, $tiposPermitidos[$extension], true)) {
+            return null;
+        }
+
+        return [
+            'extension' => $extension,
+            'mime' => $mime
+        ];
     }
 }
