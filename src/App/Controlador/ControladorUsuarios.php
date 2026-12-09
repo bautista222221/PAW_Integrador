@@ -4,6 +4,7 @@ namespace PAW\src\App\Controlador;
 
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionUsuarios;
+use PAW\src\Core\Security\Sesion;
 
 class ControladorUsuarios extends Controlador
 {
@@ -48,9 +49,7 @@ class ControladorUsuarios extends Controlador
 
     public function logout()
     {
-        session_unset();
-        session_destroy();
-        session_start();
+        Sesion::cerrar();
         $this->redireccionarConExito('/', '✅ Sesión cerrada exitosamente');
     }
 
@@ -79,7 +78,7 @@ class ControladorUsuarios extends Controlador
             $this->redireccionarAtrasConError('Correo electrónico o contraseña incorrectos.');
             return;
         }
-        $_SESSION['usuario'] = $usuario->campos;
+        Sesion::guardarUsuario($usuario->campos);
         $this->redireccionarConExito("/", '¡Sesión iniciada exitosamente!');
         exit();
     }
@@ -147,9 +146,9 @@ class ControladorUsuarios extends Controlador
         // Auto-login del usuario recién registrado
         $usuarioCreado = $this->modeloInstancia->queryBuilder->select('usuarios', ['correo' => $email]);
         if (!empty($usuarioCreado)) {
-            $_SESSION['usuario'] = $usuarioCreado[0];
+            Sesion::guardarUsuario($usuarioCreado[0]);
         }
-        
+
         $this->redireccionarConExito("/user-profile", '¡Registro exitoso!');
         exit();
     }
@@ -217,7 +216,7 @@ class ControladorUsuarios extends Controlador
 
         $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $datos);
         // Éxito: redirigir a página principal u otra
-        $this->redireccionarConExito('/user-profile', 'Usuario actualizado exitosamente'); 
+        $this->redireccionarConExito('/user-profile', 'Usuario actualizado exitosamente');
     }
 
     public function recuperarContrasenia()
