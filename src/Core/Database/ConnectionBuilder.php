@@ -7,10 +7,12 @@ use PDOException;
 use PAW\src\Core\Config;
 use PAW\src\Core\Traits\Loggable;
 
-class ConnectionBuilder{
+class ConnectionBuilder
+{
     use Loggable;
-    public function make(Config $config): PDO {
-        try{
+    public function make(Config $config): PDO
+    {
+        try {
             $adapter = $config->get('DB_ADAPTER');
             $hostname = $config->get('DB_HOSTNAME');
             $port = $config->get('DB_PORT');
@@ -22,11 +24,11 @@ class ConnectionBuilder{
                 [
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_PERSISTENT => true,
-                    PDO::ATTR_EMULATE_PREPARES => true,
+                    PDO::ATTR_EMULATE_PREPARES => false,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 ]
             );
-        } catch (PDOException $e){
+        } catch (PDOException $e) {
             $this->logger->error('Internal Server Error:', ["Error" => $e->getMessage()]);
             die('Internal Server Error');
         }

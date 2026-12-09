@@ -9,6 +9,7 @@ use Monolog\Handler\StreamHandler;
 use PAW\src\Core\Config;
 use PAW\src\Core\Request;
 use PAW\src\Core\Security\Sesion;
+use PAW\src\Core\Security\Headers;
 
 $config = new Config;
 
@@ -42,6 +43,7 @@ if ($config->get('APP_ENV') === 'development') {
 $whoops->register();
 
 $produccion = $config->get('APP_ENV') !== 'development';
+Headers::enviar($produccion);
 Sesion::iniciar($produccion);
 
 $request = new Request;

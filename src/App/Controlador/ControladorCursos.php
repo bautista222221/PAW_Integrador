@@ -333,7 +333,7 @@ class ControladorCursos extends Controlador
             $this->redireccionarAtrasConError('⚠️ La duración debe ser mayor a 0 horas.');
             return;
         }
-        
+
         // Imagen del curso (preservar anterior si no se sube una nueva)
         $rutaImagenCurso = $curso->campos['imagen'];
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -530,6 +530,10 @@ class ControladorCursos extends Controlador
         $usuarioId = $_SESSION["usuario"]["id"];
 
         if (!empty($contenido)) {
+            if (!$this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {
+                $this->redireccionarAtrasConError('⚠️ Debés inscribirte en el curso para comentar.');
+                return;
+            }
             $datosComentario = [
                 "curso_id" => $cursoId,
                 "usuario_id" => $usuarioId,
