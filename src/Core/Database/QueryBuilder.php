@@ -9,12 +9,27 @@ class QueryBuilder
 {
     use Loggable;
     private PDO $pdo;
-    
-    public function __construct(PDO $pdo){
+
+    public function __construct(PDO $pdo)
+    {
         $this->pdo = $pdo;
     }
 
-    public function select(string $tabla, array $parametros = []): array {
+    public function transaccion(callable $operaciones)
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $resultado = $operaciones();
+            $this->pdo->commit();
+            return $resultado;
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public function select(string $tabla, array $parametros = []): array
+    {
         $condiciones = [];
         $binds = [];
 
@@ -54,10 +69,10 @@ class QueryBuilder
         return $stmt->fetchAll();
     }
 
-
-    public function insert($tabla, $valores){
+    public function insert($tabla, $valores)
+    {
         $campos = array_keys($valores);
-        $placeholders = array_map(function($campo) {
+        $placeholders = array_map(function ($campo) {
             return ":$campo";
         }, $campos);
 
@@ -80,9 +95,10 @@ class QueryBuilder
         return $stmt->execute();
     }
 
-    public function insertConReturnId($tabla, $valores){
+    public function insertConReturnId($tabla, $valores)
+    {
         $campos = array_keys($valores);
-        $placeholders = array_map(function($campo) {
+        $placeholders = array_map(function ($campo) {
             return ":$campo";
         }, $campos);
 
@@ -100,7 +116,8 @@ class QueryBuilder
         }
     }
 
-    public function update($tabla, $valores, $condiciones){
+    public function update($tabla, $valores, $condiciones)
+    {
         $set = [];
         foreach (array_keys($valores) as $campo) {
             $set[] = "$campo = :$campo";
@@ -116,17 +133,13 @@ class QueryBuilder
 
         // Bind de valores
         foreach ($valores as $campo => $valor) {
-            $tipo = is_int($valor) ? PDO::PARAM_INT :
-                    (is_bool($valor) ? PDO::PARAM_BOOL :
-                    (is_null($valor) ? PDO::PARAM_NULL : PDO::PARAM_STR));
+            $tipo = is_int($valor) ? PDO::PARAM_INT : (is_bool($valor) ? PDO::PARAM_BOOL : (is_null($valor) ? PDO::PARAM_NULL : PDO::PARAM_STR));
             $stmt->bindValue(":$campo", $valor, $tipo);
         }
 
         // Bind de condiciones
         foreach ($condiciones as $campo => $valor) {
-            $tipo = is_int($valor) ? PDO::PARAM_INT :
-                    (is_bool($valor) ? PDO::PARAM_BOOL :
-                    (is_null($valor) ? PDO::PARAM_NULL : PDO::PARAM_STR));
+            $tipo = is_int($valor) ? PDO::PARAM_INT : (is_bool($valor) ? PDO::PARAM_BOOL : (is_null($valor) ? PDO::PARAM_NULL : PDO::PARAM_STR));
             $stmt->bindValue(":cond_$campo", $valor, $tipo);
         }
 

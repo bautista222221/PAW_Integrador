@@ -4,6 +4,8 @@ namespace PAW\src\App\Modelos;
 
 use PAW\src\Core\Modelo;
 use PAW\src\App\Modelos\Curso;
+use PAW\src\App\Modelos\Modulo;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ColeccionCursos extends Modelo
 {
@@ -135,7 +137,7 @@ class ColeccionCursos extends Modelo
     //==================================================================================================================
     public function getCursoCompleto(int $cursoId, int $usuarioId): array
     {
-        
+
         $resultado = [];
         $sqlCurso = "SELECT c.*, 
                      EXISTS(SELECT 1 FROM inscripciones i WHERE i.usuario_id = :uid AND i.curso_id = :cid) as inscripto,
@@ -148,7 +150,7 @@ class ColeccionCursos extends Modelo
             'cid3' => $cursoId
         ]);
         $resultado['curso'] = !empty($cursoData) ? $cursoData[0] : null;
-        
+
         $sqlModulos = "SELECT m.*, 
                        COALESCE(p.completado, false) as completado,
                        p.id as progreso_id
@@ -161,16 +163,16 @@ class ColeccionCursos extends Modelo
             'uid' => $usuarioId,
             'cid2' => $cursoId
         ]);
-        
+
         $resultado['temas'] = $this->queryBuilder->select('temas', ['curso_id' => $cursoId]);
-        
+
         $sqlComentarios = "SELECT c.*, u.nombre as usuario_nombre 
                           FROM comentarios c 
                           JOIN usuarios u ON c.usuario_id = u.id 
                           WHERE c.curso_id = :curso_id 
                           ORDER BY c.fecha_creacion DESC";
         $resultado['comentarios'] = $this->queryBuilder->selectRaw($sqlComentarios, ['curso_id' => $cursoId]);
-        
+
         return $resultado;
     }
 
@@ -181,7 +183,7 @@ class ColeccionCursos extends Modelo
                 JOIN inscripciones i ON c.id = i.curso_id 
                 WHERE i.usuario_id = :usuario_id";
         $cursos = $this->queryBuilder->selectRaw($sql, ["usuario_id" => $usuarioId]);
-        
+
         $coleccionCursos = [];
         foreach ($cursos as $curso) {
             $nuevoCurso = new Curso;
@@ -231,5 +233,114 @@ class ColeccionCursos extends Modelo
         }
 
         return true;
+    }
+
+    // ---------- Alta y edición completas ----------
+
+    // Valida el curso y sus módulos con las reglas de las entidades Curso y Modulo
+    public function validar(array $datosCurso, array $modulos): void
+    {
+        (new Curso)->set($datosCurso);
+
+        foreach ($modulos as $posicion => $modulo) {
+            try {
+                (new Modulo)->set([
+                    'titulo' => $modulo['titulo'],
+                    'descripcion' => $modulo['descripcion'],
+                    'url' => $modulo['url'],
+                ]);
+            } catch (InvalidValueFormatException $e) {
+                throw new InvalidValueFormatException('Módulo ' . ($posicion + 1) . ': ' . $e->getMessage());
+            }
+        }
+    }
+
+    // Guarda el curso, sus temas y sus módulos: se guarda todo o nada
+    public function crearCompleto(array $datosCurso, array $temas, array $modulos): int
+    {
+        $this->validar($datosCurso, $modulos);
+
+        return $this->queryBuilder->transaccion(function () use ($datosCurso, $temas, $modulos) {
+            $cursoId = (int) $this->crear($datosCurso);
+            $this->guardarTemas($cursoId, $temas);
+
+            foreach ($modulos as $posicion => $modulo) {
+                $this->guardarModulos($this->datosModulo($cursoId, $modulo, $posicion));
+            }
+            return $cursoId;
+        });
+    }
+
+    public function actualizarCompleto(int $cursoId, array $datosCurso, array $temas, array $modulos): void
+    {
+        $this->validar($datosCurso, $modulos);
+
+        $this->queryBuilder->transaccion(function () use ($cursoId, $datosCurso, $temas, $modulos) {
+            $this->actualizarCurso($cursoId, $datosCurso);
+
+            $this->eliminarTemasCurso($cursoId);
+            $this->guardarTemas($cursoId, $temas);
+
+            // Los módulos que ya no están en el formulario se borran
+            $idsQueQuedan = array_filter(array_column($modulos, 'id'));
+            $this->eliminarModulosCursoExcepto($cursoId, $idsQueQuedan);
+
+            foreach ($modulos as $posicion => $modulo) {
+                $datos = $this->datosModulo($cursoId, $modulo, $posicion);
+                if ($modulo['id']) {
+                    $this->actualizarModulo($modulo['id'], $datos);
+                } else {
+                    $this->guardarModulos($datos);
+                }
+            }
+        });
+    }
+
+    private function guardarTemas(int $cursoId, array $temas): void
+    {
+        foreach ($temas as $tema) {
+            if (trim($tema) !== '') {
+                $this->guardarTema(['curso_id' => $cursoId, 'titulo' => trim($tema)]);
+            }
+        }
+    }
+
+    private function datosModulo(int $cursoId, array $modulo, int $posicion): array
+    {
+        return [
+            'curso_id' => $cursoId,
+            'titulo' => trim($modulo['titulo']),
+            'descripcion' => trim($modulo['descripcion']),
+            'tipo' => $this->detectarTipoRecurso($modulo['url']),
+            'url' => $modulo['url'],
+            'orden' => $posicion + 1,
+        ];
+    }
+
+    // Decide cómo se va a mostrar el módulo según su link o archivo
+    private function detectarTipoRecurso(string $url): string
+    {
+        if ($url === '') {
+            return 'vacio';
+        }
+
+        if (str_contains($url, 'youtube.com/watch?v=') || str_contains($url, 'youtu.be/')) {
+            return 'youtube';
+        }
+
+        $ruta = parse_url($url, PHP_URL_PATH) ?? '';
+        $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+
+        if ($extension === 'pdf') {
+            return 'pdf';
+        }
+        if (in_array($extension, ['mp3', 'wav', 'ogg'])) {
+            return 'audio';
+        }
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {
+            return 'imagen';
+        }
+
+        return str_starts_with($url, '/uploads/') ? 'archivo' : 'url';
     }
 }
