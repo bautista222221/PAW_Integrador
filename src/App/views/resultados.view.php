@@ -5,13 +5,13 @@
 
     <main class="curso-detalle">
         <section class="curso-box">
-             <?php if ($resultado): ?>
+            <?php if ($resultado): ?>
                 <h2>Resultado de la Evaluación</h2>
                 <p><strong>Evaluación:</strong> <?= htmlspecialchars($resultado['evaluacion_titulo'] ?? $resultado['curso_id']) ?></p>
                 <p><strong>Respuestas correctas:</strong> <?= $resultado['correctas'] ?> de <?= $resultado['total'] ?></p>
                 <p><strong>Puntuación:</strong> <?= $resultado['puntuacion'] ?>/10</p>
 
-                <?php if ($resultado['puntuacion'] > 6): ?>
+                <?php if ($resultado['aprobado']): ?>
                     <p>🎉 ¡Felicitaciones! Has aprobado el curso y puedes obtener tu certificado.</p>
                     <div class="resultados-actions">
                         <a class="btn-resolver btn-certificado" href="/descargar-certificado?curso=<?= urlencode($resultado['curso_id']) ?>"><i class="fa-solid fa-award"></i> Descargar Certificado</a>

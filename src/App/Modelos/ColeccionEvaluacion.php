@@ -4,12 +4,17 @@ namespace PAW\src\App\Modelos;
 
 use PAW\src\Core\Modelo;
 use PAW\src\App\Modelos\Evaluacion;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ColeccionEvaluacion extends Modelo
 {
     public $tableEvaluacion = 'evaluaciones';
     public $tablePreguntas = 'preguntas';
     public $tableOpciones = 'opciones';
+
+    public const NOTA_MAXIMA = 10;
+    public const NOTA_APROBACION = 7;
+    private const TIPOS = ['multiple-choice', 'completar', 'ordenar'];
 
 
     public function get($id)
@@ -75,7 +80,7 @@ class ColeccionEvaluacion extends Modelo
         // Buscar evaluación directamente por el curso_id recibido
         $evaluaciones = $this->queryBuilder->select('evaluaciones', ['curso_id' => $idCurso]);
         if (!empty($evaluaciones)) {
-            usort($evaluaciones, function($a, $b) {
+            usort($evaluaciones, function ($a, $b) {
                 return $b['id'] <=> $a['id'];
             });
         }
@@ -157,5 +162,140 @@ class ColeccionEvaluacion extends Modelo
             'curso_id' => $cursoId
         ]);
         return !empty($resultados) ? $resultados[0] : null;
+    }
+
+    // ---------- Alta y edición ----------
+
+    // Crea la evaluación (o la reemplaza si se pasa $idEvaluacion): todo o nada
+    public function guardarCompleta(int $cursoId, string $titulo, array $preguntas, ?int $idEvaluacion = null): void
+    {
+        if (trim($titulo) === '') {
+            throw new InvalidValueFormatException('La evaluación necesita un título.');
+        }
+        if (empty($preguntas)) {
+            throw new InvalidValueFormatException('La evaluación necesita al menos una pregunta.');
+        }
+        $preguntasValidas = [];
+        foreach (array_values($preguntas) as $posicion => $pregunta) {
+            $preguntasValidas[] = $this->validarPregunta($pregunta, $posicion + 1);
+        }
+
+        $this->queryBuilder->transaccion(function () use ($cursoId, $titulo, $preguntasValidas, $idEvaluacion) {
+            if ($idEvaluacion === null) {
+                $idEvaluacion = $this->crearEvaluacion(['curso_id' => $cursoId, 'titulo' => trim($titulo)]);
+            } else {
+                $this->actualizarEvaluacion($idEvaluacion, ['titulo' => trim($titulo)]);
+                $this->eliminarPreguntasDeEvaluacion($idEvaluacion); // las opciones se borran en cascada
+            }
+
+            foreach ($preguntasValidas as $pregunta) {
+                $idPregunta = $this->crearPregunta([
+                    'id_evaluacion' => $idEvaluacion,
+                    'tipo' => $pregunta['tipo'],
+                    'enunciado' => $pregunta['enunciado'],
+                    'palabra_correcta' => $pregunta['palabra_correcta'],
+                ]);
+                foreach ($pregunta['opciones'] as $opcion) {
+                    $this->crearOpcion(['id_pregunta' => $idPregunta] + $opcion);
+                }
+            }
+        });
+    }
+
+    // Revisa una pregunta del formulario y la devuelve lista para guardar
+    private function validarPregunta(array $pregunta, int $numero): array
+    {
+        $tipo = $pregunta['tipo'] ?? '';
+        if (!in_array($tipo, self::TIPOS, true)) {
+            throw new InvalidValueFormatException("Pregunta {$numero}: el tipo no es válido.");
+        }
+
+        $opcionesForm = is_array($pregunta['opciones'] ?? null) ? array_values($pregunta['opciones']) : [];
+
+        if ($tipo === 'completar') {
+            $frase = trim($opcionesForm[0]['enunciado'] ?? '');
+            $palabra = trim($opcionesForm[0]['respuesta_correcta'] ?? '');
+            if ($frase === '' || $palabra === '') {
+                throw new InvalidValueFormatException("Pregunta {$numero}: completá la frase y la palabra correcta.");
+            }
+            return ['tipo' => $tipo, 'enunciado' => $frase, 'palabra_correcta' => $palabra, 'opciones' => []];
+        }
+
+        $enunciado = trim($pregunta['enunciado'] ?? '');
+        $textos = array_map(fn($opcion) => trim($opcion['texto'] ?? ''), $opcionesForm);
+        if ($enunciado === '' || count($textos) < 2 || in_array('', $textos, true)) {
+            throw new InvalidValueFormatException("Pregunta {$numero}: necesita un enunciado y al menos dos opciones completas.");
+        }
+
+        $opciones = [];
+        if ($tipo === 'multiple-choice') {
+            $correcta = $pregunta['correcta'] ?? null;
+            if (!is_numeric($correcta) || !isset($textos[(int) $correcta])) {
+                throw new InvalidValueFormatException("Pregunta {$numero}: marcá cuál es la opción correcta.");
+            }
+            foreach ($textos as $indice => $texto) {
+                $opciones[] = ['texto' => $texto, 'es_correcta' => $indice === (int) $correcta ? 1 : 0];
+            }
+        } else { // ordenar: el orden en que el admin cargó las opciones es el correcto
+            foreach ($textos as $indice => $texto) {
+                $opciones[] = ['texto' => $texto, 'es_correcta' => 0, 'posicion_correcta' => $indice + 1];
+            }
+        }
+
+        return ['tipo' => $tipo, 'enunciado' => $enunciado, 'palabra_correcta' => null, 'opciones' => $opciones];
+    }
+
+    // ---------- Corrección ----------
+
+    // Compara las respuestas del alumno con la evaluación y calcula la nota
+    public function corregir(array $evaluacion, array $respuestas): array
+    {
+        $correctas = 0;
+        foreach ($evaluacion['preguntas'] as $indice => $pregunta) {
+            if ($this->esCorrecta($pregunta, $respuestas[$indice] ?? null)) {
+                $correctas++;
+            }
+        }
+
+        $total = count($evaluacion['preguntas']);
+        $nota = (int) round($correctas / $total * self::NOTA_MAXIMA);
+
+        return [
+            'correctas' => $correctas,
+            'total' => $total,
+            'puntuacion' => $nota,
+            'aprobado' => $nota >= self::NOTA_APROBACION,
+        ];
+    }
+
+    private function esCorrecta(array $pregunta, $respuesta): bool
+    {
+        if ($respuesta === null) {
+            return false;
+        }
+
+        switch ($pregunta['tipo']) {
+            case 'multiple-choice':
+                return isset($pregunta['respuesta_correcta'])
+                    && (string) $respuesta === (string) $pregunta['respuesta_correcta'];
+
+            case 'completar':
+                // No distingue mayúsculas ni espacios de más
+                return is_string($respuesta)
+                    && strcasecmp(trim($respuesta), trim($pregunta['palabra_correcta'] ?? '')) === 0;
+
+            case 'ordenar':
+                // $respuesta = [id de opción => posición elegida por el alumno]
+                if (!is_array($respuesta)) {
+                    return false;
+                }
+                foreach ($pregunta['opciones'] as $opcion) {
+                    if ((int) ($respuesta[$opcion['id']] ?? 0) !== (int) $opcion['posicion_correcta']) {
+                        return false;
+                    }
+                }
+                return true;
+        }
+        return false;
     }
 }

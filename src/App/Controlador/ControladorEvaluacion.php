@@ -4,10 +4,12 @@ namespace PAW\src\App\Controlador;
 
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionEvaluacion;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ControladorEvaluacion extends Controlador
 {
     public ?string $modelo = ColeccionEvaluacion::class;
+
 
     public function agregarEvaluacion()
     {
@@ -27,97 +29,30 @@ class ControladorEvaluacion extends Controlador
     {
         if (!$this->validarAdmin()) {
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
-            return;
         }
 
-        $tituloEvaluacion = $this->request->get("titulo");
-        $idCurso = $this->request->get('id_curso');
-
-        if (!$idCurso) {
-            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
-            return;
+        $idCurso = (int) $this->request->get('id_curso');
+        if (!$this->modeloInstancia->buscarPorId($idCurso)) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
         }
 
-        $preguntas = $this->request->get("preguntas"); // Esto depende de cómo estés enviando las preguntas
-
-        if (empty($preguntas)) {
-            $this->redireccionarAtrasConError('⚠️ No se puede crear una evaluación sin preguntas. Por favor, agrega al menos una pregunta.');
-            return;
-        }
-
-        // 1. Insertar evaluación
-        $datosEvaluacion = [
-            'titulo' => $tituloEvaluacion,
-            'curso_id' => $idCurso,
-        ];
-        $evaluacionId = $this->modeloInstancia->crearEvaluacion($datosEvaluacion);
-
-        if (!$evaluacionId) {
-            $this->redireccionarAtrasConError('⚠️ Error al crear la evaluación');
-            return;
-        }
-
-        // 2. Insertar preguntas y sus opciones
-        foreach ($preguntas as $pregunta) {
-            // Determinar enunciado real
-            $enunciado = $pregunta['enunciado']; // por defecto
-
-            if ($pregunta['tipo'] === 'completar') {
-                // Si es completar, usar el campo correcto que viene desde el formulario
-                $enunciado = $pregunta['opciones'][0]['enunciado'] ?? '';
-            }
-
-            $datosPregunta = [
-                'id_evaluacion' => $evaluacionId,
-                'enunciado' => $enunciado,
-                'tipo' => $pregunta['tipo'],
-                'palabra_correcta' => $pregunta['tipo'] === 'completar'
-                    ? ($pregunta['opciones'][0]['respuesta_correcta'] ?? '')
-                    : null,
-            ];
-
-
-            $preguntaId = $this->modeloInstancia->crearPregunta($datosPregunta);
-
-            if (!$preguntaId) {
-                $this->redireccionarAtrasConError('⚠️ Error al guardar una pregunta');
-                return;
-            }
-
-            // 3. Insertar opciones para cada pregunta
-            foreach ($pregunta['opciones'] as $index => $opcion) {
-                if (!isset($opcion['texto']) && $pregunta['tipo'] !== 'completar') {
-                    continue; // evitar el error si no es completar y no hay 'texto'
-                }
-
-                // tu lógica de $datosOpcion...
-                if ($pregunta['tipo'] === 'ordenar') {
-                    $datosOpcion = [
-                        'id_pregunta' => $preguntaId,
-                        'texto' => $opcion['texto'],
-                        'es_correcta' => 0,
-                        'posicion_correcta' => $opcion['posicion'] ?? null,
-                    ];
-                } else if ($pregunta['tipo'] === 'multiple-choice') {
-                    $esCorrecta = isset($pregunta['correcta']) && (int) $pregunta['correcta'] === $index ? 1 : 0;
-                    $datosOpcion = [
-                        'id_pregunta' => $preguntaId,
-                        'texto' => $opcion['texto'],
-                        'es_correcta' => $esCorrecta,
-                    ];
-                } else {
-                    // Si no es un tipo que requiere opciones (como completar), salteamos
-                    continue;
-                }
-
-                if (!$this->modeloInstancia->crearOpcion($datosOpcion)) {
-                    $this->redireccionarAtrasConError('⚠️ Error al guardar una opción');
-                    return;
-                }
-            }
+        try {
+            $this->modeloInstancia->guardarCompleta(
+                $idCurso,
+                $this->request->get('titulo') ?? '',
+                $this->preguntasDelFormulario()
+            );
+        } catch (InvalidValueFormatException $e) {
+            $this->redireccionarAtrasConError('⚠️ ' . $e->getMessage());
         }
 
         $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Evaluación creada exitosamente');
+    }
+
+    private function preguntasDelFormulario(): array
+    {
+        $preguntas = $this->request->get('preguntas');
+        return is_array($preguntas) ? $preguntas : [];
     }
 
     public function resolverEvaluacion()
@@ -132,7 +67,7 @@ class ControladorEvaluacion extends Controlador
         }
 
         // Verificar si el curso existe
-        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        $curso = $this->modeloInstancia->buscarPorId($idCurso);
         if (!$curso) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
@@ -160,8 +95,7 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        $respuestas = $_POST['respuestas'] ?? [];
-        $idCurso = $_POST['id_curso'] ?? null;
+        $idCurso = (int) $this->request->get('id_curso');
 
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ Curso no especificado');
@@ -175,60 +109,21 @@ class ControladorEvaluacion extends Controlador
         }
 
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
-
         if (!$evaluacion || empty($evaluacion['preguntas'])) {
             $this->redireccionarAtrasConError('⚠️ No se pudo obtener la evaluación');
-            return;
         }
 
-        $correctas = 0;
-        $totalPreguntas = count($evaluacion['preguntas']);
+        $respuestas = $this->request->get('respuestas');
+        $resultado = $this->modeloInstancia->corregir($evaluacion, is_array($respuestas) ? $respuestas : []);
 
-        foreach ($evaluacion['preguntas'] as $index => $pregunta) {
-            $userAnswer = $respuestas[$index] ?? null;
-            if ($userAnswer === null) {
-                continue;
-            }
-
-            if ($pregunta['tipo'] === 'multiple-choice') {
-                if (isset($pregunta['respuesta_correcta']) && (string)$userAnswer === (string)$pregunta['respuesta_correcta']) {
-                    $correctas++;
-                }
-            } elseif ($pregunta['tipo'] === 'completar') {
-                $palabraCorrecta = trim($pregunta['palabra_correcta'] ?? '');
-                if (strcasecmp(trim($userAnswer), $palabraCorrecta) === 0) {
-                    $correctas++;
-                }
-            } elseif ($pregunta['tipo'] === 'ordenar') {
-                $esCorrecto = true;
-                foreach ($pregunta['opciones'] as $opcion) {
-                    $opcionId = $opcion['id'];
-                    $userPos = isset($userAnswer[$opcionId]) ? (int) $userAnswer[$opcionId] : null;
-                    $correctPos = isset($opcion['posicion_correcta']) ? (int) $opcion['posicion_correcta'] : null;
-                    if ($userPos !== $correctPos) {
-                        $esCorrecto = false;
-                        break;
-                    }
-                }
-                if ($esCorrecto) {
-                    $correctas++;
-                }
-            }
+        // Solo se registra la nota si aprobó
+        if ($resultado['aprobado']) {
+            $this->modeloInstancia->guardarAprobacion($usuarioId, $idCurso, $resultado['puntuacion']);
         }
 
-        $puntuacion = round(($correctas / $totalPreguntas) * 10);
-
-        // Si aprobó (puntuación > 6), guardar en inscripciones
-        if ($puntuacion > 6) {
-            $this->modeloInstancia->guardarAprobacion($usuarioId, $idCurso, (int)$puntuacion);
-        }
-
-        $_SESSION['resultado_evaluacion'] = [
+        $_SESSION['resultado_evaluacion'] = $resultado + [
             'curso_id' => $idCurso,
             'evaluacion_titulo' => $evaluacion['titulo'],
-            'correctas' => $correctas,
-            'total' => $totalPreguntas,
-            'puntuacion' => $puntuacion
         ];
 
         $this->redireccionar("/resultado-evaluacion");
@@ -278,11 +173,8 @@ class ControladorEvaluacion extends Controlador
 
     public function editarEvaluacion()
     {
-        $this->validarSesion();
         if (!$this->validarAdmin()) {
-            header('HTTP/1.1 403 Forbidden');
-            echo "Acceso denegado.";
-            return;
+            $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
         $idCurso = $this->request->get('curso');
@@ -292,7 +184,7 @@ class ControladorEvaluacion extends Controlador
         }
 
         // Verificar si el curso existe
-        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
+        $curso = $this->modeloInstancia->buscarPorId($idCurso);
         if (!$curso) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
@@ -310,70 +202,25 @@ class ControladorEvaluacion extends Controlador
 
     public function procesarEditarEvaluacion()
     {
-        $this->validarSesion();
         if (!$this->validarAdmin()) {
-            header('HTTP/1.1 403 Forbidden');
-            echo "Acceso denegado.";
-            return;
+            $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
-        $idEvaluacion = $this->request->get('id_evaluacion');
-        $idCurso = $this->request->get('id_curso');
-        $tituloEvaluacion = $this->request->get("titulo");
-        $preguntas = $this->request->get("preguntas");
-
-        if (!$idEvaluacion || !$idCurso) {
-            $this->redireccionarAtrasConError('⚠️ Datos incompletos');
-            return;
+        $idCurso = (int) $this->request->get('id_curso');
+        $evaluacion = $this->modeloInstancia->obtenerEvaluacionPorCurso((string) $idCurso);
+        if (!$evaluacion) {
+            $this->redireccionarConError('/cursos', '⚠️ No se encontró la evaluación a editar');
         }
 
-        if (empty($preguntas)) {
-            $this->redireccionarAtrasConError('⚠️ No se puede guardar una evaluación sin preguntas.');
-            return;
-        }
-
-        // 1. Actualizar título de la evaluación
-        $this->modeloInstancia->actualizarEvaluacion($idEvaluacion, ['titulo' => $tituloEvaluacion]);
-
-        // 2. Eliminar preguntas anteriores (las opciones se borran en cascada en la DB)
-        $this->modeloInstancia->eliminarPreguntasDeEvaluacion($idEvaluacion);
-
-        // 3. Insertar las nuevas preguntas y opciones
-        foreach ($preguntas as $pregunta) {
-            $datosPregunta = [
-                'id_evaluacion' => $idEvaluacion,
-                'tipo' => $pregunta['tipo'],
-                'enunciado' => $pregunta['enunciado'],
-                'palabra_correcta' => ($pregunta['tipo'] === 'completar') ? ($pregunta['opciones'][0]['respuesta_correcta'] ?? null) : null
-            ];
-
-            if ($pregunta['tipo'] === 'completar') {
-                $datosPregunta['enunciado'] = $pregunta['opciones'][0]['enunciado'] ?? '';
-            }
-
-            $preguntaId = $this->modeloInstancia->crearPregunta($datosPregunta);
-
-            if ($pregunta['tipo'] === 'multiple-choice') {
-                $correctaIndex = isset($pregunta['correcta']) ? (int) $pregunta['correcta'] : 0;
-                foreach ($pregunta['opciones'] as $oIdx => $opcion) {
-                    $datosOpcion = [
-                        'id_pregunta' => $preguntaId,
-                        'texto' => $opcion['texto'],
-                        'es_correcta' => ($oIdx === $correctaIndex) ? 1 : 0,
-                    ];
-                    $this->modeloInstancia->crearOpcion($datosOpcion);
-                }
-            } elseif ($pregunta['tipo'] === 'ordenar') {
-                foreach ($pregunta['opciones'] as $opcion) {
-                    $datosOpcion = [
-                        'id_pregunta' => $preguntaId,
-                        'texto' => $opcion['texto'],
-                        'es_correcta' => 0,
-                        'posicion_correcta' => $opcion['posicion']
-                    ];
-                    $this->modeloInstancia->crearOpcion($datosOpcion);
-                }
-            }
+        try {
+            $this->modeloInstancia->guardarCompleta(
+                $idCurso,
+                $this->request->get('titulo') ?? '',
+                $this->preguntasDelFormulario(),
+                (int) $evaluacion['id']
+            );
+        } catch (InvalidValueFormatException $e) {
+            $this->redireccionarAtrasConError('⚠️ ' . $e->getMessage());
         }
 
         $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Evaluación editada y guardada exitosamente');
