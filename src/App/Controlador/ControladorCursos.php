@@ -182,6 +182,10 @@ class ControladorCursos extends Controlador
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
             if ($_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
                 $rutaImagenCurso = $this->procesarArchivoSubido($_FILES['imagen']);
+                if ($rutaImagenCurso === null) {
+                    $this->redireccionarAtrasConError('⚠️ El archivo no está permitido. Formatos aceptados: PDF, JPG, PNG, GIF, WEBP, MP3, WAV y OGG, de hasta 20 MB.');
+                    return;
+                }
             } else {
                 $this->logger->error("Error PHP al subir imagen de portada: " . $_FILES['imagen']['error']);
                 $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
@@ -240,6 +244,10 @@ class ControladorCursos extends Controlador
                 $errCode = $archivosModulo['error'][$indice]['archivo'];
                 if ($errCode === UPLOAD_ERR_OK) {
                     $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
+                    if ($rutaSubida === null) {
+                        $this->redireccionarAtrasConError('⚠️ El archivo no está permitido. Formatos aceptados: PDF, JPG, PNG, GIF, WEBP, MP3, WAV y OGG, de hasta 20 MB.');
+                        return;
+                    }
                     if ($rutaSubida) {
                         $contenidoTipo = 'archivo';
                         $contenidoUrl = $rutaSubida;
@@ -340,9 +348,11 @@ class ControladorCursos extends Controlador
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
             if ($_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
                 $rutaSubidaImagen = $this->procesarArchivoSubido($_FILES['imagen']);
-                if ($rutaSubidaImagen) {
-                    $rutaImagenCurso = $rutaSubidaImagen;
+                if ($rutaSubidaImagen === null) {
+                    $this->redireccionarAtrasConError('⚠️ El archivo no está permitido. Formatos aceptados: PDF, JPG, PNG, GIF, WEBP, MP3, WAV y OGG, de hasta 20 MB.');
+                    return;
                 }
+                $rutaImagenCurso = $rutaSubidaImagen;
             } else {
                 $this->logger->error("Error PHP al editar imagen de portada: " . $_FILES['imagen']['error']);
                 $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
@@ -400,6 +410,10 @@ class ControladorCursos extends Controlador
                 $errCode = $archivosModulo['error'][$indice]['archivo'];
                 if ($errCode === UPLOAD_ERR_OK) {
                     $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
+                    if ($rutaSubida === null) {
+                        $this->redireccionarAtrasConError('⚠️ El archivo no está permitido. Formatos aceptados: PDF, JPG, PNG, GIF, WEBP, MP3, WAV y OGG, de hasta 20 MB.');
+                        return;
+                    }
                     if ($rutaSubida) {
                         $contenidoUrl = $rutaSubida;
                     }
@@ -548,27 +562,27 @@ class ControladorCursos extends Controlador
 
     private function procesarArchivoSubido(array $files, $key = null): ?string
     {
-        $name = $key !== null 
-            ? ($files['name'][$key]['archivo'] ?? null) 
+        $name = $key !== null
+            ? ($files['name'][$key]['archivo'] ?? null)
             : ($files['name'] ?? null);
 
-        $tmpName = $key !== null 
-            ? ($files['tmp_name'][$key]['archivo'] ?? null) 
+        $tmpName = $key !== null
+            ? ($files['tmp_name'][$key]['archivo'] ?? null)
             : ($files['tmp_name'] ?? null);
 
-        $error = $key !== null 
-            ? ($files['error'][$key]['archivo'] ?? null) 
+        $error = $key !== null
+            ? ($files['error'][$key]['archivo'] ?? null)
             : ($files['error'] ?? null);
 
-        if(!$name || $tmpName || $error !== UPLOAD_ERR_OK){
+        if (!$name || !$tmpName || $error !== UPLOAD_ERR_OK) {{
             return null;
         }
-        
+
 
         // Validar el archivo
         $archivoValidado = $this->validarArchivoSubido($tmpName, $name);
 
-        if($archivoValidado === null){
+        if ($archivoValidado === null) {
             $this->logger->warning("Archivo subido no válido: " . $name);
             return null;
         }
@@ -589,10 +603,10 @@ class ControladorCursos extends Controlador
         // Si falló Cloudinary o no estaba configurado, guardar localmente en el volumen del disco del contenedor
         $carpetaImagenes = __DIR__ . '/../../../public/uploads/';
 
-        if(!is_dir($carpetaImagenes) || !is_writable($carpetaImagenes)){
+        if (!is_dir($carpetaImagenes) || !is_writable($carpetaImagenes)) {
             return null;
         }
-        
+
         $destino = $carpetaImagenes . $nombreUnico;
 
         if (move_uploaded_file($tmpName, $destino)) {
@@ -610,7 +624,7 @@ class ControladorCursos extends Controlador
 
         $tamanioMaximo = 20 * 1024 * 1024; // 20 MB
 
-        if(filesize($tmpName) > $tamanioMaximo) {
+        if (filesize($tmpName) > $tamanioMaximo) {
             return null;
         }
 
@@ -629,7 +643,7 @@ class ControladorCursos extends Controlador
 
         $extension = strtolower(pathinfo($nombreOriginal, PATHINFO_EXTENSION));
 
-        if(!isset($tiposPermitidos[$extension])) {
+        if (!isset($tiposPermitidos[$extension])) {
             return null;
         }
 
@@ -637,7 +651,7 @@ class ControladorCursos extends Controlador
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($tmpName);
 
-        if(!in_array($mime, $tiposPermitidos[$extension], true)) {
+        if (!in_array($mime, $tiposPermitidos[$extension], true)) {
             return null;
         }
 
