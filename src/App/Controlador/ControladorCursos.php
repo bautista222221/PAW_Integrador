@@ -26,31 +26,10 @@ class ControladorCursos extends Controlador
         require $this->viewsDir . 'cursos.view.php';
     }
 
-    public function validarSesion()
-    {
-        if (!isset($_SESSION['usuario'])) {
-            $this->redireccionar("/login");
-            exit;
-        }
-    }
-
-    public function validarAdmin(): bool
-    {
-        if (!isset($_SESSION['usuario'])) {
-            return false;
-        }
-
-        $tipo_usuario = $_SESSION['usuario']['tipo_usuario'] ?? null;
-
-        return $tipo_usuario === 'admin';
-    }
-
-
     public function curso()
     {
         $this->validarSesion();
-        global $request;
-        $cursoId = $request->get('id');
+        $cursoId = $this->request->get('id');
         $usuarioId = $_SESSION["usuario"]["id"];
 
         // Cargar todo en la menor cantidad de queries posible (4 en vez de 7+)
@@ -94,8 +73,7 @@ class ControladorCursos extends Controlador
     public function verUnidad()
     {
         $this->validarSesion();
-        global $request;
-        $moduloId = $request->get("modulo");
+        $moduloId = $this->request->get("modulo");
         $modulo = $this->modeloInstancia->getModulo($moduloId);
 
         if (!$modulo) {
@@ -165,13 +143,12 @@ class ControladorCursos extends Controlador
             $this->redireccionar("/login");
             exit;
         }
-        global $request;
-        $tituloCurso = $request->get("titulo");
-        $descripcionCurso = $request->get("descripcion");
-        $recomendaciones = $request->get("recomendaciones_json") ?? null;
+        $tituloCurso = $this->request->get("titulo");
+        $descripcionCurso = $this->request->get("descripcion");
+        $recomendaciones = $this->request->get("recomendaciones_json") ?? null;
         $creado_por = $_SESSION["usuario"]["id"];
-        $nivel = $request->get("nivel");
-        $duracion = (int) $request->get("duracion");
+        $nivel = $this->request->get("nivel");
+        $duracion = (int) $this->request->get("duracion");
         if ($duracion <= 0) {
             $this->redireccionarAtrasConError('⚠️ La duración debe ser mayor a 0 horas.');
             return;
@@ -209,7 +186,7 @@ class ControladorCursos extends Controlador
             $this->redireccionarAtrasConError('⚠️ Error al crear el curso');
             return;
         }
-        $temas = $request->get("temario");
+        $temas = $this->request->get("temario");
         if (isset($temas)) {
             foreach ($temas as $orden => $temaTitulo) {
                 if (trim($temaTitulo) != "") {
@@ -226,7 +203,7 @@ class ControladorCursos extends Controlador
             }
         }
 
-        $modulos = $request->get("modulos");
+        $modulos = $this->request->get("modulos");
         $archivosModulo = $_FILES['modulos'] ?? [];
 
         $i = 0;
@@ -288,8 +265,7 @@ class ControladorCursos extends Controlador
             exit;
         }
 
-        global $request;
-        $idCurso = $request->get('id');
+        $idCurso = $this->request->get('id');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -320,8 +296,7 @@ class ControladorCursos extends Controlador
             exit;
         }
 
-        global $request;
-        $idCurso = $request->get('id_curso');
+        $idCurso = $this->request->get('id_curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -333,11 +308,11 @@ class ControladorCursos extends Controlador
             return;
         }
 
-        $tituloCurso = $request->get("titulo");
-        $descripcionCurso = $request->get("descripcion");
-        $recomendaciones = $request->get("recomendaciones_json") ?? null;
-        $nivel = $request->get("nivel");
-        $duracion = (int) $request->get("duracion");
+        $tituloCurso = $this->request->get("titulo");
+        $descripcionCurso = $this->request->get("descripcion");
+        $recomendaciones = $this->request->get("recomendaciones_json") ?? null;
+        $nivel = $this->request->get("nivel");
+        $duracion = (int) $this->request->get("duracion");
         if ($duracion <= 0) {
             $this->redireccionarAtrasConError('⚠️ La duración debe ser mayor a 0 horas.');
             return;
@@ -373,7 +348,7 @@ class ControladorCursos extends Controlador
 
         // 1. Re-guardar Temario (borrar antiguos e insertar nuevos)
         $this->modeloInstancia->eliminarTemasCurso($idCurso);
-        $temas = $request->get("temario") ?? [];
+        $temas = $this->request->get("temario") ?? [];
         foreach ($temas as $orden => $temaTitulo) {
             $temaDatos = [
                 'curso_id' => $idCurso,
@@ -383,7 +358,7 @@ class ControladorCursos extends Controlador
         }
 
         // 2. Guardar/Actualizar Módulos
-        $modulosForm = $request->get("modulos") ?? [];
+        $modulosForm = $this->request->get("modulos") ?? [];
         $archivosModulo = $_FILES['modulos'] ?? [];
 
         // Obtener los IDs de los módulos que se mantendrán para eliminar el resto
@@ -476,13 +451,9 @@ class ControladorCursos extends Controlador
             return;
         }
 
-        global $config, $log;
-
         // Instanciar el servicio desacoplado de IA
-        $iaService = new \PAW\src\Core\Services\IAService($config);
-        if (isset($log)) {
-            $iaService->setLogger($log);
-        }
+        $iaService = new \PAW\src\Core\Services\IAService($this->config);
+        $iaService->setLogger($this->logger);
 
         // Obtener recomendaciones
         $resultado = $iaService->obtenerRecomendaciones($titulo, $descripcion, $temario);
@@ -538,10 +509,9 @@ class ControladorCursos extends Controlador
     public function agregarComentario()
     {
         $this->validarSesion();
-        global $request;
 
-        $cursoId = $request->get("curso_id");
-        $contenido = trim($request->get("contenido"));
+        $cursoId = $this->request->get("curso_id");
+        $contenido = trim($this->request->get("contenido"));
         $usuarioId = $_SESSION["usuario"]["id"];
 
         if (!empty($contenido)) {
@@ -574,11 +544,9 @@ class ControladorCursos extends Controlador
             ? ($files['error'][$key]['archivo'] ?? null)
             : ($files['error'] ?? null);
 
-        if (!$name || !$tmpName || $error !== UPLOAD_ERR_OK) {{
+        if (!$name || !$tmpName || $error !== UPLOAD_ERR_OK) {
             return null;
         }
-
-
         // Validar el archivo
         $archivoValidado = $this->validarArchivoSubido($tmpName, $name);
 
@@ -615,6 +583,7 @@ class ControladorCursos extends Controlador
 
         return null;
     }
+
 
     private function validarArchivoSubido(String $tmpName, String $nombreOriginal): ?array
     {

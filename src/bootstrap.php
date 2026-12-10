@@ -48,7 +48,7 @@ Sesion::iniciar($produccion);
 
 $request = new Request;
 
-$router = new Router([$config, $log]);
+$router = new Router([$config, $log, $connection, $request]);
 $router->setLogger($log);
 $router->get("/", "ControladorPagina@index");
 $router->get('/faq', 'ControladorPagina@faq');

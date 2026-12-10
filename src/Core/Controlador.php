@@ -5,66 +5,60 @@ namespace PAW\src\Core;
 use PAW\src\Core\Modelo;
 use PAW\src\Core\Database\QueryBuilder;
 use Monolog\Logger;
+use PDO;
 
-class Controlador{
+class Controlador
+{
     public string $viewsDir;
 
     protected Config $config;
     protected Logger $logger;
-    public array $menu;
+    protected PDO $conexion;
+    protected Request $request;
 
     public ?string $modelo = null;
     protected ?Modelo $modeloInstancia = null;
 
-    public function __construct(Config $config, Logger $logger)
+    // Las dependencias llegan desde el Router, en lugar de leerlas con "global"
+    public function __construct(Config $config, Logger $logger, PDO $conexion, Request $request)
     {
-        global $connection;
         $this->config = $config;
         $this->logger = $logger;
+        $this->conexion = $conexion;
+        $this->request = $request;
         $this->viewsDir = __DIR__ . "/../App/views/";
-        $this->menu = [
-            [
-                "href" => "/",
-                "name" => "Inicio"
-            ],
-            [
-                "href" => "/cursos",
-                "name" => "Cursos"
-            ],
-            [
-                "href" => "/login",
-                "name" => "Iniciar Sesion"
-            ],
-            [
-                "href" => "/register",
-                "name" => "Registrarse"
-            ],
-            [
-                "href" => "/user-profile",
-                "name" => "Perfil de Usuario"
-            ]
-        ];
-        if(!is_null($this->modelo)){
-            $qb = new QueryBuilder($connection);
-            $model = new $this->modelo;
-            $model->setQueryBuilder($qb);
-            $this->setModelo($model);
+
+        if (!is_null($this->modelo)) {
+            $this->modeloInstancia = $this->crearModelo($this->modelo);
         }
     }
-    public function setModelo(Modelo $modelo){
-        $this->modeloInstancia = $modelo;
-        
+
+    // Crea cualquier modelo conectado a la misma base de datos
+    protected function crearModelo(string $clase): Modelo
+    {
+        $modelo = new $clase;
+        $modelo->setQueryBuilder(new QueryBuilder($this->conexion));
+        return $modelo;
+    }
+
+    // ---------- Control de acceso (antes estaba repetido en cada controlador) ----------
+
+    protected function validarAdmin(): bool
+    {
+        return ($_SESSION['usuario']['tipo_usuario'] ?? null) === 'admin';
+    }
+
+    protected function validarSesion(): void
+    {
+        if (!isset($_SESSION['usuario'])) {
+            $this->redireccionarConError('/login', '⚠️ Debés iniciar sesión para continuar.');
+        }
     }
 
     public function redireccionar(string $url)
     {
-        if (!headers_sent()) {
-            header("Location: " . $url);
-            exit;
-        } else {
-            echo "<script>window.location.href = '" . $url . "';</script>";
-            exit;
-        }
+        header("Location: " . $url);
+        exit;
     }
 
     // Guardar un mensaje temporal en la sesión ( Flash Messages )

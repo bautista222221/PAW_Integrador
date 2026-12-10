@@ -9,22 +9,6 @@ class ControladorEvaluacion extends Controlador
 {
     public ?string $modelo = ColeccionEvaluacion::class;
 
-    public function validarAdmin(): bool
-    {
-        if (!isset($_SESSION['usuario'])) {
-            return false;
-        }
-        $tipo_usuario = $_SESSION['usuario']['tipo_usuario'] ?? null;
-        return $tipo_usuario === 'admin';
-    }
-    public function validarSesion()
-    {
-        if (!isset($_SESSION['usuario'])) {
-            $this->redireccionar("/login");
-            exit;
-        }
-    }
-
     public function agregarEvaluacion()
     {
         if (!$this->validarAdmin()) {
@@ -46,17 +30,15 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        global $request;
-
-        $tituloEvaluacion = $request->get("titulo");
-        $idCurso = $request->get('id_curso');
+        $tituloEvaluacion = $this->request->get("titulo");
+        $idCurso = $this->request->get('id_curso');
 
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
         }
 
-        $preguntas = $request->get("preguntas"); // Esto depende de cómo estés enviando las preguntas
+        $preguntas = $this->request->get("preguntas"); // Esto depende de cómo estés enviando las preguntas
 
         if (empty($preguntas)) {
             $this->redireccionarAtrasConError('⚠️ No se puede crear una evaluación sin preguntas. Por favor, agrega al menos una pregunta.');
@@ -107,7 +89,7 @@ class ControladorEvaluacion extends Controlador
                 if (!isset($opcion['texto']) && $pregunta['tipo'] !== 'completar') {
                     continue; // evitar el error si no es completar y no hay 'texto'
                 }
-    
+
                 // tu lógica de $datosOpcion...
                 if ($pregunta['tipo'] === 'ordenar') {
                     $datosOpcion = [
@@ -123,8 +105,7 @@ class ControladorEvaluacion extends Controlador
                         'texto' => $opcion['texto'],
                         'es_correcta' => $esCorrecta,
                     ];
-                }
-                else {
+                } else {
                     // Si no es un tipo que requiere opciones (como completar), salteamos
                     continue;
                 }
@@ -138,6 +119,7 @@ class ControladorEvaluacion extends Controlador
 
         $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Evaluación creada exitosamente');
     }
+
     public function resolverEvaluacion()
     {
         $this->validarSesion();
@@ -193,7 +175,7 @@ class ControladorEvaluacion extends Controlador
         }
 
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
-        
+
         if (!$evaluacion || empty($evaluacion['preguntas'])) {
             $this->redireccionarAtrasConError('⚠️ No se pudo obtener la evaluación');
             return;
@@ -266,8 +248,7 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        global $request;
-        $idCurso = $request->get('curso');
+        $idCurso = $this->request->get('curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
@@ -304,8 +285,7 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        global $request;
-        $idCurso = $request->get('curso');
+        $idCurso = $this->request->get('curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -337,12 +317,10 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        global $request;
-
-        $idEvaluacion = $request->get('id_evaluacion');
-        $idCurso = $request->get('id_curso');
-        $tituloEvaluacion = $request->get("titulo");
-        $preguntas = $request->get("preguntas");
+        $idEvaluacion = $this->request->get('id_evaluacion');
+        $idCurso = $this->request->get('id_curso');
+        $tituloEvaluacion = $this->request->get("titulo");
+        $preguntas = $this->request->get("preguntas");
 
         if (!$idEvaluacion || !$idCurso) {
             $this->redireccionarAtrasConError('⚠️ Datos incompletos');

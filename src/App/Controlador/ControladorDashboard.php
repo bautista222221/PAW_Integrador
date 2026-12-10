@@ -23,19 +23,6 @@ class ControladorDashboard extends Controlador
 {
     public ?string $modelo = ColeccionStats::class;
 
-    // -------------------------------------------------------------------------
-    // Verificaciones de acceso
-    // -------------------------------------------------------------------------
-
-    /**
-     * Verifica que el usuario esté logueado y sea administrador.
-     */
-    private function esAdmin(): bool
-    {
-        return isset($_SESSION['usuario'])
-            && ($_SESSION['usuario']['tipo_usuario'] ?? '') === 'admin';
-    }
-
     /**
      * Responde con un JSON de error 403 y detiene la ejecución.
      * Se usa en los endpoints de la API para no redirigir (sería incorrecto
@@ -71,7 +58,7 @@ class ControladorDashboard extends Controlador
      */
     public function index(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->redireccionarConError('/', '⚠️ Acceso restringido a administradores');
             return;
         }
@@ -103,7 +90,7 @@ class ControladorDashboard extends Controlador
      */
     public function apiStats(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->responderError403();
         }
 
@@ -130,7 +117,7 @@ class ControladorDashboard extends Controlador
      */
     public function apiInscriptosPorCurso(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->responderError403();
         }
 
@@ -147,7 +134,7 @@ class ControladorDashboard extends Controlador
      */
     public function apiDistribucionResultados(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->responderError403();
         }
 
@@ -164,7 +151,7 @@ class ControladorDashboard extends Controlador
      */
     public function apiProgresoPromedio(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->responderError403();
         }
 
@@ -179,7 +166,7 @@ class ControladorDashboard extends Controlador
      */
     public function apiRegistrosPorMes(): void
     {
-        if (!$this->esAdmin()) {
+        if (!$this->validarAdmin()) {
             $this->responderError403();
         }
 

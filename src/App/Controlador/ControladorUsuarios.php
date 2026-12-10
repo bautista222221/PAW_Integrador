@@ -6,6 +6,7 @@ use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionUsuarios;
 use PAW\src\Core\Security\Sesion;
 use PAW\src\App\Modelos\ColeccionIntentosLogin;
+use PAW\src\App\Modelos\ColeccionInscripcion;
 
 class ControladorUsuarios extends Controlador
 {
@@ -13,7 +14,6 @@ class ControladorUsuarios extends Controlador
 
     public function login()
     {
-        global $request;
         $datos = $_SESSION["usuario"] ?? null;
         if (!is_null($datos)) {
             $this->userProfile();
@@ -35,15 +35,8 @@ class ControladorUsuarios extends Controlador
         $titulo = 'PAD - Mi cuenta';
         $htmlClass = "mi-cuenta-pages";
 
-        // Cargar certificados aprobados
-        $sql = "SELECT i.nota, i.fecha_aprobado, c.titulo as curso_titulo, c.id as curso_id
-                FROM inscripciones i
-                JOIN cursos c ON i.curso_id = c.id
-                WHERE i.usuario_id = :usuario_id AND i.aprobado = true
-                ORDER BY i.fecha_aprobado DESC";
-        global $connection;
-        $qb = new \PAW\src\Core\Database\QueryBuilder($connection);
-        $certificados = $qb->selectRaw($sql, ['usuario_id' => $usuario['id']]);
+        $inscripciones = $this->crearModelo(ColeccionInscripcion::class);
+        $certificados = $inscripciones->obtenerAprobadasPorUsuario($usuario['id']);
 
         require $this->viewsDir . 'user-profile.view.php';
     }
@@ -56,9 +49,8 @@ class ControladorUsuarios extends Controlador
 
     public function procesarLogin()
     {
-        global $request;
-        $email = $request->get('inputEmail');
-        $password = $request->get('inputPassword');
+        $email = $this->request->get('inputEmail');
+        $password = $this->request->get('inputPassword');
 
         // Validación mínima de formato
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -73,8 +65,7 @@ class ControladorUsuarios extends Controlador
             $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
-        $intentos = new ColeccionIntentosLogin;
-        $intentos->setQueryBuilder($this->modeloInstancia->queryBuilder);
+        $intentos = $this->crearModelo(ColeccionIntentosLogin::class);
 
         if ($intentos->estaBloqueado($email)) {
             $this->logger->warning('Login bloqueado por intentos fallidos', ['correo' => $email]);
@@ -103,21 +94,20 @@ class ControladorUsuarios extends Controlador
 
     public function procesarRegistro()
     {
-        global $request;
         if (
-            empty($request->get('inputNombre')) ||
-            empty($request->get('inputEmail')) ||
-            empty($request->get('inputPassword')) ||
-            empty($request->get('inputConfirmarPassword'))
+            empty($this->request->get('inputNombre')) ||
+            empty($this->request->get('inputEmail')) ||
+            empty($this->request->get('inputPassword')) ||
+            empty($this->request->get('inputConfirmarPassword'))
         ) {
             $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse.');
             return;
         }
         // Recoger los datos del formulario
-        $nombre = $request->get('inputNombre');
-        $email = $request->get('inputEmail');
-        $password = $request->get('inputPassword');
-        $confirmarPassword = $request->get('inputConfirmarPassword');
+        $nombre = $this->request->get('inputNombre');
+        $email = $this->request->get('inputEmail');
+        $password = $this->request->get('inputPassword');
+        $confirmarPassword = $this->request->get('inputConfirmarPassword');
         $datos = [
             'nombre' => $nombre,
             'correo' => $email,
@@ -174,25 +164,24 @@ class ControladorUsuarios extends Controlador
 
     public function procesarEditarUsuario()
     {
-        global $request;
         if (
-            empty($request->get('password')) ||
-            empty($request->get('confirmar_password'))
+            empty($this->request->get('password')) ||
+            empty($this->request->get('confirmar_password'))
         ) {
             $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse');
             return;
         }
 
-        $nombre = $request->get('inputNombre');
+        $nombre = $this->request->get('inputNombre');
         if (empty($nombre)) {
             $nombre = $_SESSION['usuario']['nombre'];
         }
-        $email = $request->get('inputEmail');
+        $email = $this->request->get('inputEmail');
         if (empty($email)) {
             $email = $_SESSION['usuario']['email'];
         }
-        $password = $request->get('password');
-        $confirmarPassword = $request->get('confirmar_password');
+        $password = $this->request->get('password');
+        $confirmarPassword = $this->request->get('confirmar_password');
         $datos = [
             'nombre' => $nombre,
             'email' => $email,
@@ -239,8 +228,7 @@ class ControladorUsuarios extends Controlador
 
     public function procesarRecuperarContrasenia()
     {
-        global $request;
-        $email = trim($request->get('inputEmail') ?? '');
+        $email = trim($this->request->get('inputEmail') ?? '');
 
         if (empty($email)) {
             $this->redireccionarAtrasConError('⚠️ Por favor ingresá un correo electrónico válido');

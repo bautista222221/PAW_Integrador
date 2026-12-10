@@ -27,27 +27,24 @@ class ControladorPagina extends Controlador
 
     public function procesarSoporte()
     {
-        global $log, $request;
-        
-        $nombre = $request->get('nombre');
-        $email = $request->get('email');
-        $asunto = $request->get('asunto');
-        $mensaje = $request->get('mensaje');
+
+        $nombre = $this->request->get('nombre');
+        $email = $this->request->get('email');
+        $asunto = $this->request->get('asunto');
+        $mensaje = $this->request->get('mensaje');
 
         // 1. Registrar en el archivo de log general de la app usando Monolog
-        if ($log) {
-            $log->info("Ticket de soporte recibido", [
-                'nombre' => $nombre,
-                'email' => $email,
-                'asunto' => $asunto,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida'
-            ]);
-        }
+        $this->logger->info("Ticket de soporte recibido", [
+            'nombre' => $nombre,
+            'email' => $email,
+            'asunto' => $asunto,
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida'
+        ]);
 
         // 2. Guardar el ticket en un archivo dedicado y legible
         $ticketFile = __DIR__ . '/../../../log/soporte_tickets.log';
         $fecha = date('Y-m-d H:i:s');
-        
+
         $ticketData = "==================================================\n";
         $ticketData .= "FECHA: {$fecha}\n";
         $ticketData .= "NOMBRE: {$nombre}\n";

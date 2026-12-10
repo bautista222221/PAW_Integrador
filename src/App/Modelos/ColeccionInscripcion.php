@@ -57,11 +57,19 @@ class ColeccionInscripcion extends Modelo
             WHERE i.curso_id = :curso_id
         ";
 
-        $parametros = [ 'curso_id' => $cursoId ];
+        $parametros = ['curso_id' => $cursoId];
 
         return $this->queryBuilder->selectRaw($sql, $parametros);
     }
 
+    public function obtenerAprobadasPorUsuario(int $usuarioId): array
+    {
+        $sql = "SELECT i.nota, i.fecha_aprobado, c.titulo AS curso_titulo, c.id AS curso_id
+                FROM inscripciones i
+                JOIN cursos c ON i.curso_id = c.id
+                WHERE i.usuario_id = :usuario_id AND i.aprobado = true
+                ORDER BY i.fecha_aprobado DESC";
 
-
+        return $this->queryBuilder->selectRaw($sql, ['usuario_id' => $usuarioId]);
+    }
 }

@@ -9,14 +9,6 @@ class ControladorInscripcion extends Controlador
 {
     public ?string $modelo = ColeccionInscripcion::class;
 
-    public function validarAdmin(): bool
-    {
-        if (!isset($_SESSION['usuario'])) {
-            return false;
-        }
-        return $_SESSION['usuario']['tipo_usuario'] === 'admin';
-    }
-
     public function inscribir()
     {
         if (!isset($_SESSION['usuario'])) {
@@ -31,8 +23,8 @@ class ControladorInscripcion extends Controlador
             $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
         }
-        
-        
+
+
         if ($this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {
             $this->redireccionarAtrasConError('⚠️ Ya estás inscripto en este curso');
             return;
@@ -102,5 +94,16 @@ class ControladorInscripcion extends Controlador
         $titulo = "Listado de inscriptos";
         require $this->viewsDir . 'inscriptos-lista.view.php';
     }
-}
 
+    // Cursos aprobados por el usuario, para mostrar sus certificados
+    public function obtenerAprobadasPorUsuario(int $usuarioId): array
+    {
+        $sql = "SELECT i.nota, i.fecha_aprobado, c.titulo AS curso_titulo, c.id AS curso_id
+                FROM inscripciones i
+                JOIN cursos c ON i.curso_id = c.id
+                WHERE i.usuario_id = :usuario_id AND i.aprobado = true
+                ORDER BY i.fecha_aprobado DESC";
+
+        return $this->queryBuilder->selectRaw($sql, ['usuario_id' => $usuarioId]);
+    }
+}
