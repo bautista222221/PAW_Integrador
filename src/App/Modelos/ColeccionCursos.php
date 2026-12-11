@@ -61,7 +61,6 @@ class ColeccionCursos extends Modelo
         return current($this->queryBuilder->select("modulos", ["id" => $idModulo]));
     }
 
-
     public function marcarCompletado($moduloId, $cursoId, $usuarioId)
     {
         $datosProgreso = [
@@ -70,8 +69,6 @@ class ColeccionCursos extends Modelo
         ];
         return $this->queryBuilder->update("progresos", $datosProgreso, ["modulo_id" => $moduloId, "curso_id" => $cursoId, "usuario_id" => $usuarioId]);
     }
-
-
 
     public function crearProgreso($usuarioId, $cursoId, $moduloId)
     {
@@ -84,12 +81,10 @@ class ColeccionCursos extends Modelo
         $this->queryBuilder->insert("progresos", $datosProgreso);
     }
 
-
     public function guardarComentario($comentario)
     {
         return $this->queryBuilder->insert("comentarios", $comentario);
     }
-
 
     public function existeInscripcion($usuarioId, $cursoId): bool
     {
@@ -100,8 +95,6 @@ class ColeccionCursos extends Modelo
 
         return !empty($resultados);
     }
-
-
 
     //================================================================================================================
 

@@ -19,9 +19,6 @@ class ColeccionInscripcion extends Modelo
         return count($resultados);
     }
 
-
-
-
     public function existeInscripcion($usuarioId, $cursoId): bool
     {
         $resultados = $this->queryBuilder->select('inscripciones', [

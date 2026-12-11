@@ -18,7 +18,7 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        $idCurso = $_GET['id'] ?? null;
+        $idCurso = $this->request->get('curso');
         $titulo = "PAD - Agregar Evaluacion";
 
         require $this->viewsDir . 'agregar-evaluacion.view.php';
@@ -59,8 +59,8 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        $idCurso = $_GET['curso'] ?? '';
-
+        $idCurso = $this->request->get('curso') ?? '';
+        
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID de curso no proporcionado');
             return;

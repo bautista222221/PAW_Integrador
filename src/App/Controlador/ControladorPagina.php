@@ -21,7 +21,7 @@ class ControladorPagina extends Controlador
     public function soporte()
     {
         $titulo = "PAD - Soporte Técnico";
-        $enviado = isset($_GET['enviado']) && $_GET['enviado'] == 1;
+        $enviado = $this->request->get('enviado') === '1';
         require $this->viewsDir . 'soporte.view.php';
     }
 
