@@ -77,6 +77,10 @@ class GestorArchivos
         }
 
         // La extensión la elige el usuario; el MIME se obtiene leyendo el contenido real
+        if (!class_exists(finfo::class)) {
+            throw new ArchivoInvalidoException('El servidor no tiene habilitada la extensión PHP fileinfo, necesaria para validar archivos.');
+        }
+
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
 
         if (!in_array($mime, self::TIPOS_PERMITIDOS[$extension], true)) {
@@ -102,8 +106,13 @@ class GestorArchivos
         }
 
         // Si Cloudinary no está configurado o falla, se guarda en el servidor
-        $carpeta = __DIR__ . '/../../../public/uploads/';
-        if (is_dir($carpeta) && move_uploaded_file($archivo['tmp_name'], $carpeta . $nombreUnico)) {
+        $carpeta = __DIR__ . '/../../../public/uploads';
+        if (!is_dir($carpeta) && !mkdir($carpeta, 0755, true) && !is_dir($carpeta)) {
+            $this->logger->error('No se pudo crear el directorio de archivos subidos', ['directorio' => $carpeta]);
+            throw new ArchivoInvalidoException("No se pudo preparar el almacenamiento para \"{$archivo['name']}\".");
+        }
+
+        if (move_uploaded_file($archivo['tmp_name'], $carpeta . DIRECTORY_SEPARATOR . $nombreUnico)) {
             return '/uploads/' . $nombreUnico;
         }
 
