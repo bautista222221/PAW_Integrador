@@ -6,6 +6,7 @@ use PAW\src\Core\Modelo;
 use PAW\src\Core\Database\QueryBuilder;
 use Monolog\Logger;
 use PDO;
+use Twig\Environment;
 
 class Controlador
 {
@@ -15,22 +16,34 @@ class Controlador
     protected Logger $logger;
     protected PDO $conexion;
     protected Request $request;
+    protected Environment $twig;
 
     public ?string $modelo = null;
     protected ?Modelo $modeloInstancia = null;
 
     // Las dependencias llegan desde el Router, en lugar de leerlas con "global"
-    public function __construct(Config $config, Logger $logger, PDO $conexion, Request $request)
+    public function __construct(Config $config, Logger $logger, PDO $conexion, Request $request, Environment $twig)
     {
         $this->config = $config;
         $this->logger = $logger;
         $this->conexion = $conexion;
         $this->request = $request;
+        $this->twig = $twig;
         $this->viewsDir = __DIR__ . "/../App/views/";
 
         if (!is_null($this->modelo)) {
             $this->modeloInstancia = $this->crearModelo($this->modelo);
         }
+    }
+
+    protected function renderTwig(string $template, array $context = []): void
+    {
+        $context['flashMessages'] = [
+            'success' => $this->getFlash('success'),
+            'danger' => $this->getFlash('error'),
+        ];
+
+        echo $this->twig->render($template, $context);
     }
 
     // Crea cualquier modelo conectado a la misma base de datos

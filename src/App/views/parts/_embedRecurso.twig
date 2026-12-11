@@ -1,0 +1,60 @@
+{% set urlRecurso = recursoUrl|default('') %}
+
+{% if recursoTipo|default('vacio') == 'vacio' %}
+    <p>No hay recurso para esta unidad.</p>
+{% elseif recursoTipo == 'youtube' %}
+    {% if 'youtube.com/watch?v=' in urlRecurso %}
+        {% set videoId = urlRecurso|split('youtube.com/watch?v=')|last|split('&')|first|split('#')|first %}
+    {% else %}
+        {% set videoId = urlRecurso|split('/')|last|split('?')|first|split('#')|first %}
+    {% endif %}
+    <iframe width="560" height="315" src="https://www.youtube.com/embed/{{ videoId|e('html_attr') }}" frameborder="0" allowfullscreen></iframe>
+{% elseif recursoTipo == 'pdf' %}
+    <embed src="{{ urlRecurso|e('html_attr') }}" type="application/pdf" width="100%" height="600px" />
+{% elseif recursoTipo == 'audio' %}
+    <audio controls src="{{ urlRecurso|e('html_attr') }}">Tu navegador no soporta audio.</audio>
+{% elseif recursoTipo == 'imagen' %}
+    <img src="{{ urlRecurso|e('html_attr') }}" alt="Recurso imagen" style="max-width:100%;" />
+{% elseif recursoTipo == 'url' %}
+    <div class="descargar-recurso-card">
+        <div class="recurso-info">
+            <div class="recurso-icon-wrapper url-type">
+                <i class="fa-solid fa-link"></i>
+            </div>
+            <div>
+                <span class="recurso-filename">Enlace externo</span>
+                <span class="recurso-subtitle">Recurso complementario en la web</span>
+            </div>
+        </div>
+        <a href="{{ urlRecurso|e('html_attr') }}" target="_blank" rel="noopener" class="btn-descargar-recurso"><i class="fa-solid fa-up-right-from-square"></i> Abrir enlace</a>
+    </div>
+{% else %}
+    {% set nombreArchivo = urlRecurso|split('/')|last|split('?')|first %}
+    {% set extension = nombreArchivo|split('.')|last|lower %}
+    {% set iconClass = 'fa-file-arrow-down' %}
+
+    {% if extension in ['zip', 'rar', '7z', 'tar', 'gz'] %}
+        {% set iconClass = 'fa-file-zipper' %}
+    {% elseif extension in ['doc', 'docx'] %}
+        {% set iconClass = 'fa-file-word' %}
+    {% elseif extension in ['xls', 'xlsx'] %}
+        {% set iconClass = 'fa-file-excel' %}
+    {% elseif extension in ['ppt', 'pptx'] %}
+        {% set iconClass = 'fa-file-powerpoint' %}
+    {% elseif extension in ['txt', 'md'] %}
+        {% set iconClass = 'fa-file-lines' %}
+    {% endif %}
+
+    <div class="descargar-recurso-card">
+        <div class="recurso-info">
+            <div class="recurso-icon-wrapper file-type">
+                <i class="fa-solid {{ iconClass }}"></i>
+            </div>
+            <div>
+                <span class="recurso-filename">{{ nombreArchivo|e }}</span>
+                <span class="recurso-subtitle">Archivo de recursos para descargar</span>
+            </div>
+        </div>
+        <a href="{{ urlRecurso|e('html_attr') }}" download class="btn-descargar-recurso"><i class="fa-solid fa-download"></i> Descargar archivo</a>
+    </div>
+{% endif %}

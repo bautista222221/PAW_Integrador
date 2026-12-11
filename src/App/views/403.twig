@@ -1,7 +1,8 @@
-<?php include 'parts/head.php' ?>
+{% extends 'layout.twig' %}
 
-<body>
-    <?php include 'parts/header.php' ?>
+{% block title %}Error 403 - Acceso denegado{% endblock %}
+
+{% block content %}
     <main class="error-container">
         <section class="error-box">
             <h1 class="error-titulo">No pudimos procesar el pedido</h1>
@@ -12,7 +13,4 @@
             <a href="/" class="boton-volver">Volver al inicio</a>
         </section>
     </main>
-    <?php include 'parts/footer.php' ?>
-</body>
-
-</html>
+{% endblock %}

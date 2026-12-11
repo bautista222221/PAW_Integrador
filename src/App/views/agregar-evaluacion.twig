@@ -1,12 +1,12 @@
-<?php include "parts/head.php" ?>
+{% extends 'layouts/base.twig' %}
 
-<body>
-    <?php include "parts/header.php" ?>
+{% block title %}Agregar nueva evaluación{% endblock %}
+
+{% block content %}
     <main class="main-agregarEvaluacion">
         <section class="contenedor-agregarEvaluacion">
             <h1 class="form-title">Agregar Evaluación</h1>
-            <?php include "parts/cargarEvaluacion.php" ?>
+            {% include 'parts/_cargarEvaluacion.twig' %}
         </section>
     </main>
-    <?php include "parts/footer.php" ?>
-</body>
+{% endblock %}

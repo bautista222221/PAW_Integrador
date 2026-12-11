@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrfToken }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script>
+        (function() {
+            var guardado = localStorage.getItem('pad-theme');
+            var tema;
+            if (guardado === 'dark' || guardado === 'light') {
+                tema = guardado;
+            } else {
+                tema = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', tema);
+        })();
+    </script>
+
+    <link rel="stylesheet" href="./styles/styles.css">
+    <link rel="icon" type="./images/favicon.ico" href="/images/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <script src="js/components/paw.js"></script>
+    <script src="js/app.js" defer></script>
+    <title> {% block title %}PAD{% endblock %}</title>
+</head>
+<body>
+    <header>
+        <h1>
+            <a class="logo" href="/">
+                <img src="images/PAD.png" alt="PAD Logo">
+            </a>
+        </h1>
+        <nav class="nav-bar">
+            <ul>
+                <li>
+                    <a href="/cursos" class="nav-link">Cursos</a>
+                </li>
+                {% if session.usuario is defined and session.usuario is not null %}
+                    <li>
+                        <a href="/user-profile" class="nav-link profile-link"><i class="fa-solid fa-circle-user"></i> Mi perfil</a>
+                    </li>
+                    {% if (session.usuario.tipo_usuario ?? '') == 'admin' %}
+                        <li>
+                            <a href="/dashboard" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                        </li>
+                    {% endif %}
+                    <li>
+                        <form action="/logout" method="post">
+                            {% include 'parts/_csrf.twig' %}
+                            <button type="submit" class="nav-btn nav-btn-outline">Cerrar sesión</button>
+                        </form>
+                    </li>
+                {% else: %}
+                    <li>
+                        <a href="/login" class="nav-btn nav-btn-solid">Acceder</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        <!-- Botón de cambio de tema (oscuro/claro) -->
+        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Cambiar a modo claro" title="Cambiar tema">
+            <i class="fa-solid fa-moon" id="theme-icon"></i>
+        </button>
+        <button class="hamburger-icon"><i class="fa-solid fa-bars"></i></button>
+    </header>
+
+    {% include 'parts/_flash.twig' %}
+    {% block content %}{% endblock %}
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a class="logo" href="/">
+                    <img src="images/PAD.png" alt="PAD Logo">
+                </a>
+                <p class="brand-desc">Plataforma de Aprendizaje Dinámico con preguntas de opción múltiple, ordenación y completado de texto, con corrección automática e inmediata.</p>
+            </div>
+            
+            <nav class="footer-links">
+                <h3>Más información</h3>
+                <ul class="footer-menu">
+                    <li>
+                        <a href="/soporte"><i class="fa-solid fa-headset"></i> Soporte Técnico</a>
+                    </li>
+                    <li>
+                        <a href="/faq"><i class="fa-solid fa-circle-question"></i> Preguntas frecuentes</a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <nav class="footer-social">
+                <h3>Nuestras Redes</h3>
+                <ul class="redes-sociales">
+                    <li>
+                        <a class="facebook" href="https://www.facebook.com/PAD_oficial" target="_blank" aria-label="Facebook">
+                            <i class="fa-brands fa-facebook"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="instagram" href="https://www.instagram.com/PAD_oficial" target="_blank" aria-label="Instagram">
+                            <i class="fa-brands fa-instagram"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="X" href="https://x.com/PlataformaAprendizajeDinamico" target="_blank" aria-label="X (Twitter)">
+                            <i class="fa-brands fa-x-twitter"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="mail" href="mailto:padConsultas@gmail.com" aria-label="Email">
+                            <i class="fa-solid fa-envelope"></i>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="phone" href="tel:2346500617" aria-label="Teléfono">
+                            <i class="fa-solid fa-phone"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        <div class="footer-bottom">
+            <small>© 2024-2026 PAD S.A. Todos los derechos reservados.</small>
+        </div>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

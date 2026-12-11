@@ -10,6 +10,16 @@ use PAW\src\Core\Config;
 use PAW\src\Core\Request;
 use PAW\src\Core\Security\Sesion;
 use PAW\src\Core\Security\Headers;
+use PAW\src\Core\Security\CSRF;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
+
+
+$loader = new FilesystemLoader([__DIR__ . "/App/views"]);
+$twig = new Environment($loader, [
+    "cache" => false,
+    'debug' => true,
+]);
 
 $config = new Config;
 
@@ -46,9 +56,13 @@ $produccion = $config->get('APP_ENV') !== 'development';
 Headers::enviar($produccion);
 Sesion::iniciar($produccion);
 
+$twig->addGlobal('usuarioActual', $_SESSION['usuario'] ?? null);
+$twig->addGlobal('csrfToken', CSRF::token());
+
 $request = new Request;
 
-$router = new Router([$config, $log, $connection, $request]);
+
+$router = new Router([$config, $log, $connection, $request, $twig]);
 $router->setLogger($log);
 $router->get("/", "ControladorPagina@index");
 $router->get('/faq', 'ControladorPagina@faq');

@@ -1,1 +1,0 @@
-<input type="hidden" name="csrf_token" value="<?= \PAW\src\Core\Security\CSRF::token() ?>">

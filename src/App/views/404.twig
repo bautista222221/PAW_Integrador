@@ -1,7 +1,7 @@
-<?php include "parts/head.php"; ?>
+{% extends 'layouts/base.twig' %}
+{% block title %}Error 404 - Página no encontrada{% endblock %}
 
-<body>
-    <?php include 'parts/header.php'; ?>
+{% block content %}
     <main class="error-container">
         <section class="error-box">
             <img src="/images/404.png" alt="Página no encontrada" class="error-icon">
@@ -13,7 +13,4 @@
             <a href="/" class="boton-volver">Volver al inicio</a>
         </section>
     </main>
-    <?php include 'parts/footer.php'; ?>
-</body>
-
-</html>
+{% endblock %}
