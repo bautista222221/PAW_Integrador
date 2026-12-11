@@ -3,11 +3,15 @@
 namespace PAW\src\App\Modelos;
 
 use PAW\src\Core\Modelo;
-use PAW\src\App\Modelos\Inscripcion;
 
 class ColeccionInscripcion extends Modelo
 {
     public $table = 'inscripciones';
+
+    public function existeCurso(int $cursoId): bool
+    {
+        return !empty($this->queryBuilder->select('cursos', ['id' => $cursoId]));
+    }
 
     public function contarInscriptosPorCurso(int $cursoId): int
     {
@@ -15,23 +19,8 @@ class ColeccionInscripcion extends Modelo
         return count($resultados);
     }
 
-    public function obtenerInscriptosPorCurso(int $cursoId): array
-    {
-        return $this->queryBuilder->select($this->table, ['curso_id' => $cursoId]);
-    }
 
-    public function obtenerTodos(): array
-    {
-        return $this->queryBuilder->select($this->table);
-    }
 
-    public function eliminarPorUsuarioYCurso(int $usuarioId, int $cursoId): bool
-    {
-        return $this->queryBuilder->delete($this->table, [
-            'usuario_id' => $usuarioId,
-            'curso_id' => $cursoId
-        ]);
-    }
 
     public function existeInscripcion($usuarioId, $cursoId): bool
     {
@@ -62,6 +51,7 @@ class ColeccionInscripcion extends Modelo
         return $this->queryBuilder->selectRaw($sql, $parametros);
     }
 
+    // Cursos aprobados por el usuario, para mostrar sus certificados
     public function obtenerAprobadasPorUsuario(int $usuarioId): array
     {
         $sql = "SELECT i.nota, i.fecha_aprobado, c.titulo AS curso_titulo, c.id AS curso_id

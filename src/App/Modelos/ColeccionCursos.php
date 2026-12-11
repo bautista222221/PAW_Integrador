@@ -61,10 +61,6 @@ class ColeccionCursos extends Modelo
         return current($this->queryBuilder->select("modulos", ["id" => $idModulo]));
     }
 
-    public function getEvaluacion($idCurso)
-    {
-        return $this->queryBuilder->select("evaluaciones", ["curso_id" => $idCurso]);
-    }
 
     public function marcarCompletado($moduloId, $cursoId, $usuarioId)
     {
@@ -75,17 +71,7 @@ class ColeccionCursos extends Modelo
         return $this->queryBuilder->update("progresos", $datosProgreso, ["modulo_id" => $moduloId, "curso_id" => $cursoId, "usuario_id" => $usuarioId]);
     }
 
-    public function existeProgreso($usuarioId, $cursoId, $moduloId)
-    {
-        $datos = $this->queryBuilder->select("progresos", ["curso_id" => $cursoId, "usuario_id" => $usuarioId, "modulo_id" => $moduloId]);
-        return !empty($datos);
-    }
 
-    public function estaCompletado($usuarioId, $cursoId, $moduloId)
-    {
-        $datos = current($this->queryBuilder->select("progresos", ["curso_id" => $cursoId, "usuario_id" => $usuarioId, "modulo_id" => $moduloId]));
-        return $datos["completado"];
-    }
 
     public function crearProgreso($usuarioId, $cursoId, $moduloId)
     {
@@ -98,25 +84,12 @@ class ColeccionCursos extends Modelo
         $this->queryBuilder->insert("progresos", $datosProgreso);
     }
 
-    public function getProgresosUsuarioCurso($usuarioId, $cursoId)
-    {
-        return $this->queryBuilder->select("progresos", ["curso_id" => $cursoId, "usuario_id" => $usuarioId]);
-    }
 
     public function guardarComentario($comentario)
     {
         return $this->queryBuilder->insert("comentarios", $comentario);
     }
 
-    public function getComentariosCurso($idCurso)
-    {
-        $sql = "SELECT c.*, u.nombre as usuario_nombre 
-                FROM comentarios c 
-                JOIN usuarios u ON c.usuario_id = u.id 
-                WHERE c.curso_id = :curso_id 
-                ORDER BY c.fecha_creacion DESC";
-        return $this->queryBuilder->selectRaw($sql, ["curso_id" => $idCurso]);
-    }
 
     public function existeInscripcion($usuarioId, $cursoId): bool
     {
@@ -135,9 +108,9 @@ class ColeccionCursos extends Modelo
     // Traer datos de un curso especifico
 
     //==================================================================================================================
-    public function getCursoCompleto(int $cursoId, int $usuarioId): array
+    // Todo lo que muestra la página de un curso. Devuelve null si el curso no existe.
+    public function getCursoCompleto(int $cursoId, int $usuarioId): ?array
     {
-
         $resultado = [];
         $sqlCurso = "SELECT c.*, 
                      EXISTS(SELECT 1 FROM inscripciones i WHERE i.usuario_id = :uid AND i.curso_id = :cid) as inscripto,
@@ -149,7 +122,15 @@ class ColeccionCursos extends Modelo
             'cid2' => $cursoId,
             'cid3' => $cursoId
         ]);
-        $resultado['curso'] = !empty($cursoData) ? $cursoData[0] : null;
+        if (empty($cursoData)) {
+            return null;
+        }
+
+        $curso = new Curso;
+        $curso->set($cursoData[0]);
+        $resultado['curso'] = $curso;
+        $resultado['inscripto'] = (bool) $cursoData[0]['inscripto'];
+        $resultado['tieneEvaluacion'] = (bool) $cursoData[0]['tiene_evaluacion'];
 
         $sqlModulos = "SELECT m.*, 
                        COALESCE(p.completado, false) as completado,
@@ -163,6 +144,15 @@ class ColeccionCursos extends Modelo
             'uid' => $usuarioId,
             'cid2' => $cursoId
         ]);
+
+        // Al alumno inscripto se le crea el registro de progreso de cada módulo nuevo
+        foreach ($resultado['modulos'] as &$modulo) {
+            if ($resultado['inscripto'] && empty($modulo['progreso_id'])) {
+                $this->crearProgreso($usuarioId, $cursoId, $modulo['id']);
+            }
+            $modulo['completado'] = (bool) $modulo['completado'];
+        }
+        unset($modulo);
 
         $resultado['temas'] = $this->queryBuilder->select('temas', ['curso_id' => $cursoId]);
 

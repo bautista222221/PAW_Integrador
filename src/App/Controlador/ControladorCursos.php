@@ -33,44 +33,24 @@ class ControladorCursos extends Controlador
     public function curso()
     {
         $this->validarSesion();
-        $cursoId = $this->request->get('id');
-        $usuarioId = $_SESSION["usuario"]["id"];
+        $cursoId = (int) $this->request->get('id');
+        $usuarioId = (int) $_SESSION["usuario"]["id"];
 
-        // Cargar todo en la menor cantidad de queries posible (4 en vez de 7+)
-        $data = $this->modeloInstancia->getCursoCompleto((int)$cursoId, (int)$usuarioId);
-
-        $cursoData = $data['curso'];
-        if (!$cursoData) {
-            $this->redireccionar("/cursos");
-            exit;
+        $data = $this->modeloInstancia->getCursoCompleto($cursoId, $usuarioId);
+        if (!$data) {
+            $this->redireccionarConError("/cursos", "⚠️ El curso solicitado no existe");
         }
 
-        // Construir objeto Curso a partir de los datos ya cargados
-        $curso = new \PAW\src\App\Modelos\Curso();
-        $curso->setQueryBuilder($this->modeloInstancia->queryBuilder);
-        $curso->set($cursoData);
-
+        $curso = $data['curso'];
         $temas = $data['temas'];
         $modulos = $data['modulos'];
-        $recomendaciones = $curso->campos['recomendaciones'] ?? [];
-        $inscripto = (bool)$cursoData['inscripto'];
-        $tieneEvaluacion = (bool)$cursoData['tiene_evaluacion'];
         $comentarios = $data['comentarios'];
+        $inscripto = $data['inscripto'];
+        $tieneEvaluacion = $data['tieneEvaluacion'];
+        $recomendaciones = $curso->campos['recomendaciones'] ?? [];
         $permiso = $this->validarAdmin();
 
-        // Crear progresos solo para módulos que no los tienen (progreso_id = null)
-        foreach ($modulos as &$modulo) {
-            if (empty($modulo['progreso_id'])) {
-                $this->modeloInstancia->crearProgreso($usuarioId, $cursoId, $modulo['id']);
-                $modulo["completado"] = false;
-            } else {
-                $modulo["completado"] = (bool) $modulo["completado"];
-            }
-        }
-        unset($modulo);
-
-        $evaluacionData = $tieneEvaluacion ? [true] : [];
-        $titulo = htmlspecialchars($curso->campos['titulo'] ?? 'Curso no encontrado');
+        $titulo = $curso->campos['titulo'];
         require $this->viewsDir . 'curso.view.php';
     }
 
