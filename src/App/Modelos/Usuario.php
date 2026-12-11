@@ -35,6 +35,9 @@ class Usuario extends Modelo
         if (strlen($nombre) > 50) {
             throw new InvalidValueFormatException("El nombre no puede tener más de 50 caracteres.");
         }
+        if (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/u', $nombre)) {
+            throw new InvalidValueFormatException("El nombre solo puede tener letras y espacios.");
+        }
         $this->campos['nombre'] = $nombre;
     }
 

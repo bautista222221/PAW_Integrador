@@ -4,14 +4,33 @@ namespace PAW\src\App\Modelos;
 
 use PAW\src\Core\Modelo;
 use PAW\src\App\Modelos\Usuario;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ColeccionUsuarios extends Modelo
 {
     public $table = 'usuarios';
 
-    public function crear($datos)
+    // Valida los datos con la entidad Usuario, guarda la cuenta y la devuelve
+    public function registrar(string $nombre, string $correo, string $password, string $confirmacion): array
     {
-        return $this->queryBuilder->insert($this->table, $datos);
+        if ($password !== $confirmacion) {
+            throw new InvalidValueFormatException('Las contraseñas no coinciden.');
+        }
+
+        $usuario = new Usuario;
+        $usuario->set(['nombre' => $nombre, 'correo' => $correo, 'password' => $password]);
+
+        if ($this->existeEmail($usuario->campos['correo'])) {
+            throw new InvalidValueFormatException('El correo electrónico ya está registrado.');
+        }
+
+        $this->queryBuilder->insert($this->table, [
+            'nombre' => $usuario->campos['nombre'],
+            'correo' => $usuario->campos['correo'],
+            'password' => password_hash($password, PASSWORD_DEFAULT),
+        ]);
+
+        return $this->queryBuilder->select($this->table, ['correo' => $usuario->campos['correo']])[0];
     }
 
     public function autenticar($email, $password)
@@ -32,11 +51,6 @@ class ColeccionUsuarios extends Modelo
         }
 
         return $usuario;
-    }
-    
-    public function actualizar($id, $datos)
-    {
-        return $this->queryBuilder->update($this->table, $datos, ["id" => $id]);
     }
 
     public function existeEmail($email)

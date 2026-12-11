@@ -7,6 +7,7 @@ use PAW\src\App\Modelos\ColeccionUsuarios;
 use PAW\src\Core\Security\Sesion;
 use PAW\src\App\Modelos\ColeccionIntentosLogin;
 use PAW\src\App\Modelos\ColeccionInscripcion;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ControladorUsuarios extends Controlador
 {
@@ -94,129 +95,20 @@ class ControladorUsuarios extends Controlador
 
     public function procesarRegistro()
     {
-        if (
-            empty($this->request->get('inputNombre')) ||
-            empty($this->request->get('inputEmail')) ||
-            empty($this->request->get('inputPassword')) ||
-            empty($this->request->get('inputConfirmarPassword'))
-        ) {
-            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse.');
-            return;
-        }
-        // Recoger los datos del formulario
-        $nombre = $this->request->get('inputNombre');
-        $email = $this->request->get('inputEmail');
-        $password = $this->request->get('inputPassword');
-        $confirmarPassword = $this->request->get('inputConfirmarPassword');
-        $datos = [
-            'nombre' => $nombre,
-            'correo' => $email,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-        ];
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->redireccionarAtrasConError('El correo electrónico ingresado no es válido.');
-            return;
+        try {
+            $usuario = $this->modeloInstancia->registrar(
+                $this->request->get('inputNombre') ?? '',
+                $this->request->get('inputEmail') ?? '',
+                $this->request->get('inputPassword') ?? '',
+                $this->request->get('inputConfirmarPassword') ?? ''
+            );
+        } catch (InvalidValueFormatException $e) {
+            $this->redireccionarAtrasConError($e->getMessage());
         }
 
-        if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $this->redireccionarAtrasConError('El nombre ingresado no es válido.');
-            return;
-        }
-
-        if (strlen($password) < 8) {
-            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
-            return;
-        }
-
-        if ($password !== $confirmarPassword) {
-            $this->redireccionarAtrasConError('Las contraseñas no coinciden.');
-            return;
-        }
-
-        if ($this->modeloInstancia->existeEmail($email)) {
-            $this->redireccionarAtrasConError('El correo electrónico ya está registrado.');
-            return;
-        }
-
-        // Crear un nuevo usuario
-        if (!$this->modeloInstancia->crear($datos)) {
-            $this->redireccionarAtrasConError('Ocurrió un error al registrar el usuario.');
-            return;
-        }
-        // Auto-login del usuario recién registrado
-        $usuarioCreado = $this->modeloInstancia->queryBuilder->select('usuarios', ['correo' => $email]);
-        if (!empty($usuarioCreado)) {
-            Sesion::guardarUsuario($usuarioCreado[0]);
-        }
-
+        // Queda logueado apenas se registra
+        Sesion::guardarUsuario($usuario);
         $this->redireccionarConExito("/user-profile", '¡Registro exitoso!');
-        exit();
-    }
-
-    public function editarUsuario()
-    {
-        $datos = $_SESSION['usuario'];
-        $titulo = 'PAWPrints - Editar usuario';
-        $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'editar-usuario.view.php';
-    }
-
-    public function procesarEditarUsuario()
-    {
-        if (
-            empty($this->request->get('password')) ||
-            empty($this->request->get('confirmar_password'))
-        ) {
-            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse');
-            return;
-        }
-
-        $nombre = $this->request->get('inputNombre');
-        if (empty($nombre)) {
-            $nombre = $_SESSION['usuario']['nombre'];
-        }
-        $email = $this->request->get('inputEmail');
-        if (empty($email)) {
-            $email = $_SESSION['usuario']['email'];
-        }
-        $password = $this->request->get('password');
-        $confirmarPassword = $this->request->get('confirmar_password');
-        $datos = [
-            'nombre' => $nombre,
-            'email' => $email,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-        ];
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->redireccionarAtrasConError('Email no valido');
-            return;
-        }
-
-        if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $this->redireccionarAtrasConError('Nombre no valido');
-            return;
-        }
-
-        if (strlen($password) < 8) {
-            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres');
-            return;
-        }
-
-        if ($password !== $confirmarPassword) {
-            $this->redireccionarAtrasConError('Las contraseña no coinciden');
-            return;
-        }
-
-        // Actualizar el usuario
-        if (!$this->modeloInstancia->actualizar($_SESSION['usuario']['id'], $datos)) {
-            $this->redireccionarAtrasConError('Error al actualizar el usuario');
-            return;
-        }
-
-        $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $datos);
-        // Éxito: redirigir a página principal u otra
-        $this->redireccionarConExito('/user-profile', 'Usuario actualizado exitosamente');
     }
 
     public function recuperarContrasenia()
@@ -235,10 +127,7 @@ class ControladorUsuarios extends Controlador
             return;
         }
 
-        // Consultar la base de datos para ver si el correo existe
-        $resultados = $this->modeloInstancia->queryBuilder->select('usuarios', ['correo' => $email]);
-
-        if (!empty($resultados)) {
+        if ($this->modeloInstancia->existeEmail($email)) {
             // El correo electrónico existe.
             $this->redireccionarConExito('/login', '✅ Se ha enviado un enlace para restablecer tu contraseña a tu correo electrónico.');
         } else {
