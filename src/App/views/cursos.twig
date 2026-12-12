@@ -1,8 +1,7 @@
-<?php include "parts/head.php" ?>
+{% extends 'layouts/base.twig' %}
+{% block title %}Cursos - Plataforma de Aprendizaje Dinámico{% endblock %}
 
-<body>
-    <?php include "parts/header.php" ?>
-    
+{% block content %}
     <main class="cursos-main-container">
         <!-- Hero Section for Courses Page -->
         <section class="cursos-hero">
@@ -13,35 +12,35 @@
             </div>
         </section>
 
+
         <div class="cursos-layout">
-            <!-- Left Side: Courses Content -->
             <div class="cursos-content-area">
                 <section class="temas" id="cursos-disponibles">
                     <h3>Cursos Disponibles</h3>
                     <section class="temas-box">
-                        <?php foreach ($cursos as $curso): ?>
-                            <a href="/curso?id=<?= urlencode($curso->campos['id']) ?>" class="curso-card">
+                        {% for curso in cursos %}
+                            <a href="/curso?id={{ curso.campos.id|url_encode }}" class="curso-card">
                                 <div class="curso-card-header">
                                     <span class="badge-curso"><i class="fa-solid fa-graduation-cap"></i> Curso</span>
                                 </div>
                                 <div class="curso-card-img-wrapper" style="width: 100%; height: 160px; overflow: hidden; border-radius: var(--radius-sm); margin-bottom: 1rem;">
-                                    <?php if (!empty($curso->campos['imagen'])): ?>
-                                        <img src="<?= htmlspecialchars($curso->campos['imagen']) ?>" alt="Imagen de <?= htmlspecialchars($curso->campos['titulo']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                    <?php else: ?>
+                                    {% if curso.campos.imagen %}
+                                        <img src="{{ curso.campos.imagen }}" alt="Imagen de {{ curso.campos.titulo }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                    {% else %}
                                         <img src="/images/portadaCurso.jpg" alt="Imagen por defecto" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;">
-                                    <?php endif; ?>
+                                    {% endif %}
                                 </div>
-                                <h4><?= htmlspecialchars($curso->campos['titulo']) ?></h4>
-                                <p><?= nl2br(htmlspecialchars($curso->campos['descripcion'])) ?></p>
+                                <h4>{{ curso.campos.titulo }}</h4>
+                                <p>{{ curso.campos.descripcion|nl2br }}</p>
                                 <span class="btn-ver-mas">Empezar a aprender <i class="fa-solid fa-arrow-right"></i></span>
                             </a>
-                        <?php endforeach; ?>
+                        {% endfor %}
                     </section>
                 </section>
 
                 <section class="seccion-cursos-activos">
                     <h3>Cursos Activos</h3>
-                    <?php if (!isset($_SESSION['usuario'])): ?>
+                    {% if not usuarioActual %}
                         <div class="empty-state-card">
                             <div class="empty-icon-wrapper">
                                 <i class="fa-solid fa-lock"></i>
@@ -50,7 +49,7 @@
                             <p>Debes acceder a tu cuenta para visualizar los cursos en los que te has inscrito.</p>
                             <a href="/login" class="btn-explore">Acceder</a>
                         </div>
-                    <?php elseif (empty($cursosActivos)): ?>
+                    {% elseif (cursosActivos is empty) %}
                         <div class="empty-state-card">
                             <div class="empty-icon-wrapper">
                                 <i class="fa-solid fa-book-open-reader"></i>
@@ -59,30 +58,30 @@
                             <p>Inscríbete en alguno de los cursos disponibles para iniciar tu ruta de aprendizaje hoy mismo.</p>
                             <a href="#cursos-disponibles" class="btn-explore">Explorar Cursos</a>
                         </div>
-                    <?php else: ?>
+                    {% else %}
                         <section class="temas-box">
-                            <?php foreach ($cursosActivos as $cursoActivo): ?>
-                                <a href="/curso?id=<?= urlencode($cursoActivo->campos['id']) ?>" class="curso-card active-course-card">
+                            {% for cursoActivo in cursosActivos %}
+                                <a href="/curso?id={{ cursoActivo.campos.id|url_encode }}" class="curso-card active-course-card">
                                     <div class="curso-card-header">
                                         <span class="badge-curso active-badge"><i class="fa-solid fa-circle-play"></i> En curso</span>
                                     </div>
                                     <div class="curso-card-img-wrapper" style="width: 100%; height: 140px; overflow: hidden; border-radius: var(--radius-sm); margin-bottom: 1rem;">
-                                        <?php if (!empty($cursoActivo->campos['imagen'])): ?>
-                                            <img src="<?= htmlspecialchars($cursoActivo->campos['imagen']) ?>" alt="Imagen de <?= htmlspecialchars($cursoActivo->campos['titulo']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
-                                        <?php else: ?>
+                                        {% if cursoActivo.campos.imagen %}
+                                            <img src="{{ cursoActivo.campos.imagen }}" alt="Imagen de {{ cursoActivo.campos.titulo }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                        {% else %}
                                             <img src="/images/portadaCurso.jpg" alt="Imagen por defecto" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;">
-                                        <?php endif; ?>
+                                        {% endif %}
                                     </div>
-                                    <h4><?= htmlspecialchars($cursoActivo->campos['titulo']) ?></h4>
-                                    <p><?= nl2br(htmlspecialchars($cursoActivo->campos['descripcion'])) ?></p>
+                                    <h4>{{ cursoActivo.campos.titulo }}</h4>
+                                    <p>{{ cursoActivo.campos.descripcion|nl2br }}</p>
                                     <span class="btn-ver-mas">Continuar <i class="fa-solid fa-arrow-right"></i></span>
                                 </a>
-                            <?php endforeach; ?>
+                            {% endfor %}
                         </section>
-                    <?php endif; ?>
+                    {% endif %}
                 </section>
             
-                <?php if ($permiso): ?>
+                {% if permiso %}
                     <section class="admin-cursos-actions">
                         <h3>Acciones de Administración</h3>
                         <div class="temas-box">
@@ -93,7 +92,7 @@
                             </a>
                         </div>
                     </section>
-                <?php endif; ?>
+                {% endif %}
             </div>
 
             <!-- Right Side: Sidebar Informative -->
@@ -144,6 +143,4 @@
             </aside>
         </div>
     </main>
-
-    <?php include "parts/footer.php" ?>
-</body>
+{% endblock %}

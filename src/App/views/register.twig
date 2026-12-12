@@ -1,13 +1,11 @@
-<?php include "parts/head.php" ?>
-
-<body>
+{% extends 'layouts/base.twig' %}
+{% block title %}Registrarse{% endblock %}
+{% block content %}
     <main class="register-main">
         <section class="container">
             <form class="form-box" action="/register" method="post">
-                <?php include "parts/csrf.php" ?>
+                {% include "parts/_csrf.twig" %}
                 <h1 class="subtitulo">Registrarse</h1>
-
-                <?php include "parts/flash.php" ?>
 
                 <fieldset class="input-box">
                     <label for="inputNombre">Nombre Completo</label>
@@ -37,5 +35,4 @@
             </form>
         </section>
     </main>
-    <?php include "parts/footer.php" ?>
-</body>
+{% endblock %}

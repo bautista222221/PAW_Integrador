@@ -21,11 +21,11 @@
 
         <fieldset class="mb-3" id="temario-container">
             <legend>Temario</legend>
-            {% if temario %}
-                {% for tema in temario %}
+            {% if temas %}
+                {% for tema in temas %}
                     <div class="tema-item">
                         <label for="tema-{{ loop.index0 }}" class="form-label">Tema {{ loop.index }}</label>
-                        <input type="text" class="form-control mb-2" id="tema-{{ loop.index0 }}" name="temario[]" value="{{ tema|default('') }}" required>
+                        <input type="text" class="form-control mb-2" id="tema-{{ loop.index0 }}" name="temario[]" value="{{ tema.titulo|default('') }}" required>
                     </div>
                 {% endfor %}
             {% else %}
@@ -38,7 +38,7 @@
         </fieldset>
 
         <fieldset class="mb-3">
-            <input type="hidden" id="recomendaciones_json" name="recomendaciones_json" value='{{ curso.campos.recomendaciones|default([])|json_encode|e('html_attr') }}'>
+            <input type="hidden" id="recomendaciones_json" name="recomendaciones_json" value="{{ curso.campos.recomendaciones|default([])|json_encode }}">
 
             <legend>Recomendaciones IA</legend>
             <button type="button" class="btn btn-primary mb-2" onclick="consultarIA()">Obtener recomendaciones</button>
@@ -59,7 +59,7 @@
         <h2 id="modulos-curso">Módulos</h2>
         <article id="modulos-container" class="modulo" aria-label="Módulos del curso"
             data-is-edit="{{ curso is defined ? 'true' : 'false' }}"
-            data-modulos="{{ modulos|default([])|json_encode|e('html_attr') }}">
+            data-modulos="{{ modulos|default([])|json_encode }}">
             <!-- Los módulos se cargarán dinámicamente mediante JS para mantener consistencia de índices -->
         </article>
         <button class="btnCursoAdd" type="button" onclick="agregarModulo()">Agregar otro módulo</button>
@@ -72,7 +72,7 @@
             <legend>Imagen del curso</legend>
             {% if curso is defined and curso.campos.imagen is defined and curso.campos.imagen is not empty %}
                 <div class="mb-2">
-                    <img src="{{ curso.campos.imagen|e('html_attr') }}" alt="Imagen actual" style="max-width: 120px; border-radius: 4px; display: block; margin-bottom: 0.5rem;">
+                    <img src="{{ curso.campos.imagen }}" alt="Imagen actual" style="max-width: 120px; border-radius: 4px; display: block; margin-bottom: 0.5rem;">
                     <span style="font-size: 0.9rem; opacity: 0.8;">Dejar en blanco para conservar la imagen actual.</span>
                 </div>
             {% endif %}

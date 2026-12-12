@@ -69,7 +69,7 @@ class ControladorDashboard extends Controlador
         ]);
 
         $titulo = 'PAD - Dashboard';
-        require $this->viewsDir . 'dashboard.view.php';
+        $this->renderTwig('dashboard.twig');
     }
 
     // -------------------------------------------------------------------------

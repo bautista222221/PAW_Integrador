@@ -19,6 +19,7 @@ $loader = new FilesystemLoader([__DIR__ . "/App/views"]);
 $twig = new Environment($loader, [
     "cache" => false,
     'debug' => true,
+    'autoescape' => 'html',
 ]);
 
 $config = new Config;
@@ -39,13 +40,13 @@ if ($config->get('APP_ENV') === 'development') {
     $whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
 } else {
     // En producción: se registra en el log y el usuario ve una página genérica
-    $whoops->pushHandler(function ($error) use ($log) {
+    $whoops->pushHandler(function ($error) use ($log, $twig) {
         $log->error($error->getMessage(), [
             'archivo' => $error->getFile(),
             'linea' => $error->getLine(),
         ]);
-        $titulo = 'PAD - Error interno';
-        require __DIR__ . '/App/views/500.view.php';
+        http_response_code(500);
+        echo $twig->render('500.twig');
         return \Whoops\Handler\Handler::QUIT;
     });
 }

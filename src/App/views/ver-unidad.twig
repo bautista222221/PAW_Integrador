@@ -1,0 +1,54 @@
+{% extends 'layouts/base.twig' %}
+{% block title %}Ver Unidad{% endblock %}
+{% block content %}
+    <main class="unidad-detalle">
+        <!-- Barra de Navegación Superior (Índice y Breadcrumb) -->
+        <div class="header-unidad-navegacion">
+            <nav class="breadcrumb-unidad" aria-label="Breadcrumb">
+                <a href="/cursos">Cursos</a>
+                <span>/</span>
+                <a href="/curso?id={{ cursoId|url_encode }}">{{ cursoTitulo }}</a>
+                <span>/</span>
+                <span class="active">Unidad {{ ordenActual }} de {{ totalModulos }}</span>
+            </nav>
+
+            <div class="selector-indice-unidad">
+                <label for="saltar-modulo" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-right: 0.5rem;"><i class="fa-solid fa-list-ul"></i> Unidades:</label>
+                <select id="saltar-modulo" onchange="location = this.value;">
+                    {% for m in modulos %}
+                        <option value="/ver-modulo?modulo={{ m.id|url_encode }}" {{ (m.id == modulo.id) ? 'selected' : '' }}>
+                            {{ loop.index }}. {{ m.titulo }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <h2>{{ modulo.titulo }}</h2>
+
+        {% if modulo.descripcion %}
+            <p class="unidad-descripcion"><strong>Descripción:</strong> {{ modulo.descripcion|nl2br}}</p>
+        {% endif %}
+
+        <div class="unidad-recurso-wrapper">
+            <p><strong>Recurso:</strong></p>
+            {% include 'parts/_embedRecurso.twig' %}
+        </div>
+
+        <!-- Botones de Navegación Inferior -->
+        <div class="navegacion-unidad-container">
+            {% if moduloAnterior %}
+                <a class="btn-nav-unidad btn-anterior" href="/ver-modulo?modulo={{ moduloAnterior.id|url_encode }}"><i class="fa-solid fa-chevron-left"></i> Anterior</a>
+            {% else %}
+                <span style="visibility: hidden;"></span> <!-- Espaciador para centrar el de volver al curso si no hay anterior -->
+            {% endif %}
+            <a class="btn-nav-unidad btn-volver-curso" href="/curso?id={{ cursoId|url_encode }}"><i class="fa-solid fa-book"></i> Volver al curso</a>
+
+            {% if moduloSiguiente %}
+                <a class="btn-nav-unidad btn-siguiente" href="/ver-modulo?modulo={{ moduloSiguiente.id|url_encode }}">Siguiente <i class="fa-solid fa-chevron-right"></i></a>
+            {% else %}
+                <span style="visibility: hidden;"></span> <!-- Espaciador para centrar el de volver al curso si no hay siguiente -->
+            {% endif %}
+        </div>
+    </main>
+{% endblock %}

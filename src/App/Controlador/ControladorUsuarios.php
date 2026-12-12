@@ -22,7 +22,7 @@ class ControladorUsuarios extends Controlador
         }
         $htmlClass = "mi-cuenta-pages";
         $titulo = "PAD - Login";
-        require $this->viewsDir . 'login.view.php';
+        $this->renderTwig('login.twig', compact('htmlClass'));
     }
 
     public function userProfile()
@@ -39,7 +39,7 @@ class ControladorUsuarios extends Controlador
         $inscripciones = $this->crearModelo(ColeccionInscripcion::class);
         $certificados = $inscripciones->obtenerAprobadasPorUsuario($usuario['id']);
 
-        require $this->viewsDir . 'user-profile.view.php';
+        $this->renderTwig('user-profile.twig', compact('usuario', 'fecha', 'certificados', 'htmlClass'));
     }
 
     public function logout()
@@ -90,7 +90,7 @@ class ControladorUsuarios extends Controlador
     {
         $titulo = "PAD - Registro";
         $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'register.view.php';
+        $this->renderTwig('register.twig', compact('htmlClass'));
     }
 
     public function procesarRegistro()
@@ -115,7 +115,7 @@ class ControladorUsuarios extends Controlador
     {
         $titulo = 'PAD - Recuperar contraseña';
         $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'recuperar-contrasenia.view.php';
+        $this->renderTwig('recuperar-contrasenia.twig', compact('htmlClass'));
     }
 
     public function procesarRecuperarContrasenia()

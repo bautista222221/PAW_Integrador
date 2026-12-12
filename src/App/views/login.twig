@@ -1,13 +1,11 @@
-<?php include 'parts/head.php' ?>
-
-<body>
+{% extends 'layouts/base.twig' %}
+{% block title %}Iniciar Sesión{% endblock %}
+{% block content %}
     <main class="login-main">
         <section class="container">
             <form class="form-box" action="/login" method="post">
-                <?php include "parts/csrf.php" ?>
+                {% include "parts/_csrf.twig" %}
                 <h1 class="subtitulo">Iniciar Sesión</h1>
-
-                <?php include "parts/flash.php" ?>
 
                 <fieldset class="input-box">
                     <label for="inputEmail">Dirección de correo electrónico</label>
@@ -30,7 +28,4 @@
             </form>
         </section>
     </main>
-    <?php include "parts/footer.php" ?>
-</body>
-
-</html>
+{% endblock %}

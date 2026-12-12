@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($titulo ?? 'Certificado') ?></title>
+    <title>Certificado - Plataforma de Aprendizaje Dinámico</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Great+Vibes&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -337,19 +337,19 @@
 
                 <!-- Student -->
                 <p class="cert-otorga">Se otorga a</p>
-                <h2 class="cert-student-name"><?= htmlspecialchars($certificado['nombre_estudiante']) ?></h2>
+                <h2 class="cert-student-name">{{ certificado.nombre_estudiante }}</h2>
                 <div class="cert-divider-thin"></div>
 
                 <!-- Course -->
                 <p class="cert-body-text">
                     Por haber completado satisfactoriamente y aprobado el curso
-                    <br><span class="cert-course-name">"<?= htmlspecialchars($certificado['curso_titulo']) ?>"</span>
+                    <br><span class="cert-course-name">"{{ certificado.curso_titulo }}"</span>
                 </p>
 
                 <!-- Score -->
                 <div class="cert-score-badge">
                     <i class="fa-solid fa-star"></i>
-                    Calificación: <?= htmlspecialchars($certificado['nota']) ?>/10
+                    Calificación: {{ certificado.nota }}/10
                 </div>
 
                 <div class="cert-divider"></div>
@@ -358,7 +358,7 @@
                 <div class="cert-footer">
                     <div class="cert-footer-item">
                         <p class="cert-footer-label">Fecha de emisión</p>
-                        <p class="cert-footer-value"><?= htmlspecialchars($certificado['fecha_aprobado']) ?></p>
+                        <p class="cert-footer-value">{{ certificado.fecha_aprobado }}</p>
                     </div>
                     <div class="cert-footer-item">
                         <p class="cert-footer-label">Firmado por</p>
@@ -366,7 +366,7 @@
                     </div>
                     <div class="cert-footer-item">
                         <p class="cert-footer-label">ID Certificado</p>
-                        <p class="cert-footer-value">PAD-<?= str_pad($certificado['curso_id'], 4, '0', STR_PAD_LEFT) ?>-<?= date('Y') ?></p>
+                        <p class="cert-footer-value">PAD-{{ '%04d'|format(certificado.curso_id) }}-{{ "now"|date("Y") }}</p>
                     </div>
                 </div>
             </div>
@@ -377,7 +377,7 @@
             <button class="cert-btn cert-btn-primary" onclick="window.print()">
                 <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
             </button>
-            <a class="cert-btn cert-btn-secondary" href="/curso?id=<?= urlencode($certificado['curso_id']) ?>">
+            <a class="cert-btn cert-btn-secondary" href="/curso?id={{ certificado.curso_id|url_encode }}">
                 <i class="fa-solid fa-arrow-left"></i> Volver al curso
             </a>
         </div>

@@ -55,7 +55,7 @@ class ControladorInscripcion extends Controlador
         $total = $this->modeloInstancia->contarInscriptosPorCurso($idCurso);
 
         $titulo = "Inscriptos en el curso";
-        require $this->viewsDir . 'inscriptos-total.view.php';
+        $this->renderTwig('inscriptos-total.twig', compact('idCurso', 'total'));
     }
 
     // Lista con los inscriptos al curso
@@ -74,6 +74,6 @@ class ControladorInscripcion extends Controlador
 
         $inscriptos = $this->modeloInstancia->obtenerNombreInscriptosPorCurso($idCurso);
         $titulo = "Listado de inscriptos";
-        require $this->viewsDir . 'inscriptos-lista.view.php';
+        $this->renderTwig('inscriptos-lista.twig', compact('idCurso', 'inscriptos'));
     }
 }

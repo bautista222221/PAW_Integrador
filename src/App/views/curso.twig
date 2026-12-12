@@ -1,0 +1,152 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ curso.campos.titulo|default('Curso') }}{% endblock %}
+
+{% block content %}
+    <main class="curso-detalle">
+        {% if curso and curso.campos is defined %}
+            {% set campos = curso.campos %}
+            <h2 class="titulo-curso-principal">{{ campos.titulo }}</h2>
+            <div class="curso-detalle-img-wrapper" style="width: 100%; height: 320px; overflow: hidden; border-radius: var(--radius-md); box-shadow: var(--shadow-md); margin-bottom: 2rem;">
+                {% if campos.imagen %}
+                    <img src="{{ campos.imagen }}" alt="Imagen de {{ campos.titulo }}" style="width: 100%; height: 100%; object-fit: cover;">
+                {% else %}
+                    <img src="/images/portadaCurso.jpg" alt="Imagen de portada" style="width: 100%; height: 100%; object-fit: cover;">
+                {% endif %}
+            </div>
+            <section class="curso-box">
+                <p><strong>Descripción:</strong> {{ campos.descripcion|nl2br }}</p>
+                <p><strong>Temario:</strong></p>
+                <ul>
+                    {% for tema in temas %}
+                        <li>{{ tema.titulo }}</li>
+                    {% endfor %}
+                </ul>
+                <p><strong>Nivel:</strong> {{ campos.nivel }}</p>
+                <p><strong>Duración:</strong> {{ campos.duracion }}</p>
+            </section>
+
+            {% if not inscripto %}
+                <form action="/inscribirse" method="POST" class="form-inscripcion">
+                    {% include 'parts/_csrf.twig' %}
+                    <input type="hidden" name="curso_id" value="{{ campos.id }}">
+                    <button type="submit" class="btn-inscribirse"><i class="fa-solid fa-user-plus"></i> Inscribirse al Curso</button>
+                </form>
+            {% else %}
+                <div class="estado-inscripcion-badge">
+                    <span class="badge-success"><i class="fa-solid fa-circle-check"></i> Ya estás inscripto en este curso</span>
+                </div>
+            {% endif %}
+
+            <section class="unidades-box">
+                <h3 class="curso-subt">Unidades</h3>
+                <ul>
+                    {% for modulo in modulos %}
+                        <li class="curso-card">
+                            <div class="modulo-info">
+                                {% if inscripto %}
+                                    <a class="modulo-titulo" href="/ver-modulo?modulo={{ modulo.id|url_encode }}">{{ modulo.titulo }}</a>
+                                {% else %}
+                                    <span class="modulo-bloqueado">
+                                        <i class="fa-solid fa-lock"></i> {{ modulo.titulo }}
+                                    </span>
+                                {% endif %}
+                                <p class="modulo-desc">{{ modulo.descripcion }}</p>
+                            </div>
+
+                            {% if inscripto %}
+                                <div class="modulo-estado-wrapper">
+                                    {% if modulo.completado %}
+                                        <span class="estado-modulo completado">✅ Completado</span>
+                                    {% else %}
+                                        <span class="estado-modulo incompleto">❌ No completado</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            {% if inscripto and tieneEvaluacion %}
+                <section class="curso-evaluacion-container">
+                    <h3><i class="fa-solid fa-graduation-cap"></i> Evaluación Final</h3>
+                    <p>Demuestra lo aprendido en este curso resolviendo el examen final.</p>
+                    <a class="btn-resolver" href="/resolver-evaluacion?curso={{ campos.id|url_encode }}">Resolver Evaluación</a>
+                </section>
+            {% endif %}
+
+            {% if permiso %}
+                <section class="curso-admin-actions mb-5">
+                    <h3><i class="fa-solid fa-screwdriver-wrench"></i> Controles del Administrador</h3>
+                    <div class="admin-buttons-grid">
+                        <a class="btn-resolver" href="/editar-curso?id={{ campos.id|url_encode }}"><i class="fa-solid fa-pen-to-square"></i> Editar Curso</a>
+                        {% if tieneEvaluacion %}
+                            <a class="btn-resolver" href="/editar-evaluacion?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-list-check"></i> Editar Evaluación</a>
+                        {% else %}
+                            <a class="btn-resolver" href="/agregar-evaluacion?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-plus"></i> Agregar Evaluación</a>
+                        {% endif %}
+                        <a class="btn-resolver" href="/cantidad-inscriptos?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-users"></i> Inscriptos</a>
+                    </div>
+                </section>
+            {% endif %}
+
+            <section class="sugerencias-box">
+                <h3>Recomendaciones complementarias sugeridas por IA</h3>
+                {% if recomendaciones %}
+                    <ul class="lista-recomendaciones">
+                        {% for rec in recomendaciones %}
+                            {% set tipoRecomendacion = rec.tipo|slice(0, 1)|upper ~ rec.tipo|slice(1) %}
+                            <li class="recomendacion-item">
+                                <strong>{{ tipoRecomendacion }}:</strong>
+                                <em>{{ rec.titulo }}</em>
+                                {% if rec.descripcion %}
+                                    <br><small>{{ rec.descripcion }}</small>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No hay recomendaciones disponibles para este curso.</p>
+                {% endif %}
+            </section>
+
+            <section class="sugerencias-box" id="foro-consultas">
+                <h3>Foro de consultas</h3>
+                {% if inscripto %}
+                    <form action="/comentario/agregar" method="POST" class="form-box">
+                        {% include 'parts/_csrf.twig' %}
+                        <input type="hidden" name="curso_id" value="{{ campos.id }}">
+                        <fieldset class="input-box">
+                            <label for="contenido">Deja tu consulta o aporte:</label>
+                            <textarea name="contenido" id="contenido" placeholder="Escribe aquí tu comentario..." required rows="3"></textarea>
+                        </fieldset>
+                        <button type="submit" class="button-log" style="width: auto; align-self: flex-start; padding: 0.75rem 2rem;">Enviar comentario</button>
+                    </form>
+                {% else %}
+                    <div class="foro-bloqueado-msg">
+                        <p><i class="fa-solid fa-circle-info"></i> Debes inscribirte en este curso para participar en el foro de consultas.</p>
+                    </div>
+                {% endif %}
+
+                <div class="comentarios-lista" style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; text-align: left;">
+                    {% if comentarios %}
+                        {% for comentario in comentarios %}
+                            <article class="recomendacion-item" style="display: flex; flex-direction: column; gap: 0.5rem; text-align: left;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong style="color: var(--color-accent-teal);">{{ comentario.usuario_nombre }}</strong>
+                                    <small style="color: var(--text-muted); font-size: 0.8rem;">{{ comentario.fecha_creacion }}</small>
+                                </div>
+                                <p style="margin: 0; color: var(--text-secondary);">{{ comentario.contenido|nl2br }}</p>
+                            </article>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted" style="font-style: italic;">No hay consultas todavía. ¡Sé el primero en comentar!</p>
+                    {% endif %}
+                </div>
+            </section>
+        {% else %}
+            <p>No se encontró información del curso.</p>
+        {% endif %}
+    </main>
+{% endblock %}

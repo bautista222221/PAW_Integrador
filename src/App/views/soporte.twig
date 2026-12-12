@@ -1,8 +1,6 @@
-<?php include "parts/head.php" ?>
-
-<body>
-    <?php include "parts/header.php" ?>
-
+{% extends 'layouts/base.twig' %}
+{% block title %}Soporte{% endblock %}
+{% block content %}
     <main class="soporte-main-container">
         <!-- Hero Section/Banner -->
         <section class="soporte-hero">
@@ -14,7 +12,7 @@
         </section>
 
         <!-- Notification Alert for Form Submission success -->
-        <?php if ($enviado): ?>
+        {% if enviado %}
             <div class="alert-success-soporte animate-fade-in">
                 <div class="alert-icon">
                     <i class="fa-solid fa-circle-check"></i>
@@ -24,7 +22,7 @@
                     <p>Hemos recibido tu consulta de soporte técnico. Nuestro equipo se pondrá en contacto contigo a la brevedad en tu dirección de correo electrónico.</p>
                 </div>
             </div>
-        <?php endif; ?>
+        {% endif %}
 
         <!-- Split Grid Content -->
         <div class="soporte-layout">
@@ -71,7 +69,7 @@
                 <h3>Envíanos un mensaje</h3>
                 <div class="soporte-form-box">
                     <form action="/soporte" method="POST" class="soporte-form">
-                        <?php include "parts/csrf.php" ?>
+                        {% include 'parts/_csrf.twig' %}
                         <fieldset class="form-group-soporte">
                             <label for="nombre">Nombre Completo</label>
                             <div class="input-wrapper-soporte">
@@ -111,6 +109,4 @@
             </section>
         </div>
     </main>
-
-    <?php include "parts/footer.php" ?>
-</body>
+{% endblock %}

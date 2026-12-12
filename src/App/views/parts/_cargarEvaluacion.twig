@@ -1,10 +1,10 @@
 <h2>{% if evaluacion %}Edición de Evaluación Final{% else %}Creación de Evaluación Final{% endif %}</h2>
 
 <form class="form-cargarEvaluacion" action="{% if evaluacion %}/editar-evaluacion{% else %}/agregar-evaluacion{% endif %}" method="POST" enctype="multipart/form-data">
-    {% include "csrf.php" %}
-    <input type="hidden" name="id_curso" value="{{ app.request.query.get('curso')|e('html_attr') }}">
+    {% include "parts/_csrf.twig" %}
+    <input type="hidden" name="id_curso" value="{{ idCurso }}">
     {% if evaluacion %}
-        <input type="hidden" name="id_evaluacion" value="{{ evaluacion.id|e('html_attr') }}">
+        <input type="hidden" name="id_evaluacion" value="{{ evaluacion.id }}">
     {% endif %}
 
     <div class="input-box mb-4">
@@ -13,7 +13,7 @@
     </div>
 
     <section id="preguntas-container" class="preguntas-list-container"
-        data-preguntas="{{ evaluacion is defined and evaluacion.preguntas is defined ? evaluacion.preguntas|json_encode|e('html_attr') : '[]' }}">
+        data-preguntas="{{ evaluacion is defined and evaluacion.preguntas is defined ? evaluacion.preguntas|json_encode : '[]' }}">
     </section>
 
     <div class="form-actions-eval">

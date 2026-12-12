@@ -1,9 +1,6 @@
-<!DOCTYPE html>
-<html class="<?= htmlspecialchars($htmlClass ?? '') ?>" lang="es">
-<?php include "parts/head.php" ?>
-
-<body>
-    <?php include "parts/header.php" ?>
+{% extends 'layouts/base.twig' %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
     <main>
         <section class="presentacion">
             <h2>Plataforma de Aprendizaje Dinámico</h2>
@@ -23,4 +20,4 @@
             </div>
         </section>
     </main>
-    <?php include "parts/footer.php" ?>
+{% endblock %}

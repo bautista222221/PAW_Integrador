@@ -9,20 +9,20 @@ class ControladorPagina extends Controlador
     public function index()
     {
         $titulo = "PAD - Inicio";
-        require $this->viewsDir . 'index.view.php';
+        $this->renderTwig('index.twig');
     }
 
     public function faq()
     {
         $titulo = "PAD - FAQ";
-        require $this->viewsDir . 'faq.view.php';
+        $this->renderTwig('faq.twig');
     }
 
     public function soporte()
     {
         $titulo = "PAD - Soporte Técnico";
         $enviado = $this->request->get('enviado') === '1';
-        require $this->viewsDir . 'soporte.view.php';
+        $this->renderTwig('soporte.twig', compact('enviado'));
     }
 
     public function procesarSoporte()

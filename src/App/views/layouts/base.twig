@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="{{ htmlClass|default('') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrfToken }}">
@@ -26,6 +26,7 @@
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    {% block styles %}{% endblock %}
     <script src="js/components/paw.js"></script>
     <script src="js/app.js" defer></script>
     <title> {% block title %}PAD{% endblock %}</title>
@@ -42,11 +43,11 @@
                 <li>
                     <a href="/cursos" class="nav-link">Cursos</a>
                 </li>
-                {% if session.usuario is defined and session.usuario is not null %}
+                {% if usuarioActual %}
                     <li>
                         <a href="/user-profile" class="nav-link profile-link"><i class="fa-solid fa-circle-user"></i> Mi perfil</a>
                     </li>
-                    {% if (session.usuario.tipo_usuario ?? '') == 'admin' %}
+                    {% if usuarioActual.tipo_usuario|default('') == 'admin' %}
                         <li>
                             <a href="/dashboard" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
                         </li>
@@ -57,7 +58,7 @@
                             <button type="submit" class="nav-btn nav-btn-outline">Cerrar sesión</button>
                         </form>
                     </li>
-                {% else: %}
+                {% else %}
                     <li>
                         <a href="/login" class="nav-btn nav-btn-solid">Acceder</a>
                     </li>

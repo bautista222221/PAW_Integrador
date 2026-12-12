@@ -21,7 +21,7 @@ class ControladorEvaluacion extends Controlador
         $idCurso = $this->request->get('curso');
         $titulo = "PAD - Agregar Evaluacion";
 
-        require $this->viewsDir . 'agregar-evaluacion.view.php';
+        $this->renderTwig('agregar-evaluacion.twig', compact('idCurso'));
     }
 
 
@@ -88,7 +88,19 @@ class ControladorEvaluacion extends Controlador
         }
 
         $titulo = "PAD - Resolver Evaluación";
-        require $this->viewsDir . 'resolver-evaluacion.view.php';
+        foreach ($evaluacion['preguntas'] as &$pregunta) {
+            if (in_array($pregunta['tipo'], ['multiple-choice', 'ordenar'], true)) {
+                shuffle($pregunta['opciones']);
+            }
+
+            if ($pregunta['tipo'] === 'completar') {
+                $pregunta['enunciadoPartes'] = preg_split('/_+/', $pregunta['enunciado'])
+                    ?: [$pregunta['enunciado']];
+            }
+        }
+        unset($pregunta);
+
+        $this->renderTwig('resolver-evaluacion.twig', compact('idCurso', 'evaluacion'));
     }
 
     public function procesarResolverEvaluacion()
@@ -136,7 +148,7 @@ class ControladorEvaluacion extends Controlador
         $resultado = $_SESSION['resultado_evaluacion'] ?? null;
         $titulo = "PAD - Resultados";
         unset($_SESSION['resultado_evaluacion']);
-        require $this->viewsDir . 'resultados.view.php';
+        $this->renderTwig('resultados.twig', compact('resultado'));
     }
 
     public function descargarCertificado()
@@ -168,7 +180,7 @@ class ControladorEvaluacion extends Controlador
         ];
 
         $titulo = "PAD - Certificado";
-        require $this->viewsDir . 'certificado.view.php';
+        $this->renderTwig('certificado.twig', compact('certificado'));
     }
 
     public function editarEvaluacion()
@@ -197,7 +209,7 @@ class ControladorEvaluacion extends Controlador
         }
 
         $titulo = "PAD - Editar Evaluación";
-        require $this->viewsDir . 'editar-evaluacion.view.php';
+        $this->renderTwig('editar-evaluacion.twig', compact('idCurso', 'evaluacion'));
     }
 
     public function procesarEditarEvaluacion()

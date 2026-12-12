@@ -9,19 +9,19 @@ class ControladorError extends Controlador
     public function notFound()
     {
         http_response_code(404);
-        require $this->viewsDir . '404.view.php';
+        $this->renderTwig('404.twig');
     }
 
     public function errorInterno()
     {
         http_response_code(500);
-        require $this->viewsDir . '500.view.php';
+        $this->renderTwig('500.twig');
     }
 
     public function accesoDenegado()
     {
         http_response_code(403);
         $titulo = 'PAD - Pedido rechazado';
-        require $this->viewsDir . '403.view.php';
+        $this->renderTwig('403.twig');
     }
 }

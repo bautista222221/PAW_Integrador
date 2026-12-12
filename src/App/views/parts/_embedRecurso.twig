@@ -8,13 +8,13 @@
     {% else %}
         {% set videoId = urlRecurso|split('/')|last|split('?')|first|split('#')|first %}
     {% endif %}
-    <iframe width="560" height="315" src="https://www.youtube.com/embed/{{ videoId|e('html_attr') }}" frameborder="0" allowfullscreen></iframe>
+    <iframe width="560" height="315" src="https://www.youtube.com/embed/{{ videoId }}" frameborder="0" allowfullscreen></iframe>
 {% elseif recursoTipo == 'pdf' %}
-    <embed src="{{ urlRecurso|e('html_attr') }}" type="application/pdf" width="100%" height="600px" />
+    <embed src="{{ urlRecurso }}" type="application/pdf" width="100%" height="600px" />
 {% elseif recursoTipo == 'audio' %}
-    <audio controls src="{{ urlRecurso|e('html_attr') }}">Tu navegador no soporta audio.</audio>
+    <audio controls src="{{ urlRecurso }}">Tu navegador no soporta audio.</audio>
 {% elseif recursoTipo == 'imagen' %}
-    <img src="{{ urlRecurso|e('html_attr') }}" alt="Recurso imagen" style="max-width:100%;" />
+    <img src="{{ urlRecurso }}" alt="Recurso imagen" style="max-width:100%;" />
 {% elseif recursoTipo == 'url' %}
     <div class="descargar-recurso-card">
         <div class="recurso-info">
@@ -26,7 +26,7 @@
                 <span class="recurso-subtitle">Recurso complementario en la web</span>
             </div>
         </div>
-        <a href="{{ urlRecurso|e('html_attr') }}" target="_blank" rel="noopener" class="btn-descargar-recurso"><i class="fa-solid fa-up-right-from-square"></i> Abrir enlace</a>
+        <a href="{{ urlRecurso }}" target="_blank" rel="noopener" class="btn-descargar-recurso"><i class="fa-solid fa-up-right-from-square"></i> Abrir enlace</a>
     </div>
 {% else %}
     {% set nombreArchivo = urlRecurso|split('/')|last|split('?')|first %}
@@ -55,6 +55,6 @@
                 <span class="recurso-subtitle">Archivo de recursos para descargar</span>
             </div>
         </div>
-        <a href="{{ urlRecurso|e('html_attr') }}" download class="btn-descargar-recurso"><i class="fa-solid fa-download"></i> Descargar archivo</a>
+        <a href="{{ urlRecurso }}" download class="btn-descargar-recurso"><i class="fa-solid fa-download"></i> Descargar archivo</a>
     </div>
 {% endif %}

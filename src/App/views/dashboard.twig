@@ -1,8 +1,6 @@
-<?php include "parts/head.php" ?>
-
-<body>
-    <?php include "parts/header.php" ?>
-
+{% extends 'layouts/base.twig' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
     <main class="dashboard-main">
 
         <!-- Hero del Dashboard -->
@@ -124,9 +122,8 @@
         </section>
 
     </main>
-
-    <?php include "parts/footer.php" ?>
-
+{% endblock %}
+{% block scripts %}
     <!-- Carga Chart.js desde CDN y luego inicializa el Dashboard -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -137,5 +134,4 @@
             });
         });
     </script>
-
-</body>
+{% endblock %}

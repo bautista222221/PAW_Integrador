@@ -24,7 +24,7 @@ class ControladorCursos extends Controlador
             $cursosActivos = $this->modeloInstancia->getCursosActivosUsuario($usuarioId);
         }
 
-        require $this->viewsDir . 'cursos.view.php';
+        $this->renderTwig('cursos.twig', compact('cursos', 'permiso', 'cursosActivos'));
     }
 
 
@@ -51,7 +51,16 @@ class ControladorCursos extends Controlador
         $permiso = $this->validarAdmin();
 
         $titulo = $curso->campos['titulo'];
-        require $this->viewsDir . 'curso.view.php';
+        $this->renderTwig('curso.twig', compact(
+            'curso',
+            'temas',
+            'modulos',
+            'comentarios',
+            'inscripto',
+            'tieneEvaluacion',
+            'recomendaciones',
+            'permiso'
+        ));
     }
 
     public function verUnidad()
@@ -104,7 +113,18 @@ class ControladorCursos extends Controlador
         $cursoTitulo = $curso->campos['titulo'] ?? 'Curso';
 
         $titulo = "PAD - " . ($modulo["titulo"] ?? "Unidad");
-        require $this->viewsDir . 'ver-unidad.view.php';
+        $this->renderTwig('ver-unidad.twig', compact(
+            'cursoId',
+            'cursoTitulo',
+            'ordenActual',
+            'totalModulos',
+            'modulos',
+            'modulo',
+            'recursoTipo',
+            'recursoUrl',
+            'moduloAnterior',
+            'moduloSiguiente'
+        ));
     }
 
     public function agregarCurso()
@@ -114,7 +134,9 @@ class ControladorCursos extends Controlador
             exit;
         }
         $titulo = "PAD - Agregar Curso";
-        require $this->viewsDir . 'agregar-curso.view.php';
+        $temas = [];
+        $modulos = [];
+        $this->renderTwig('agregar-curso.twig', compact('temas', 'modulos'));
     }
     public function procesarAgregarCurso()
     {
@@ -162,7 +184,7 @@ class ControladorCursos extends Controlador
         $modulos = $this->modeloInstancia->getModulosCurso($idCurso);
 
         $titulo = "PAD - Editar Curso";
-        require $this->viewsDir . 'editar-curso.view.php';
+        $this->renderTwig('editar-curso.twig', compact('curso', 'temas', 'modulos'));
     }
 
     public function procesarEditarCurso()
