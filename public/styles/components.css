@@ -1,0 +1,193 @@
+.estado-inscripcion-badge {
+    margin: 1.5rem 0;
+}
+
+.badge-success {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    color: var(--color-success);
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.95rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.badge-success i {
+    font-size: 1.1rem;
+}
+
+.btn-inscribirse {
+    padding: 0.75rem 1.5rem;
+    background-color: var(--color-accent-teal);
+    color: #ffffff;
+    border: none;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    margin: 1.5rem 0;
+}
+
+.btn-inscribirse:hover {
+    background-color: var(--color-accent-teal-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(20, 184, 166, 0.25);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    user-select: none;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background-color: var(--color-accent-teal);
+    color: #ffffff !important;
+}
+
+.btn-primary:hover {
+    background-color: var(--color-accent-teal-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(20, 184, 166, 0.25);
+}
+
+.btn-secondary {
+    background-color: var(--bg-primary);
+    border-color: var(--border-color);
+    color: var(--text-primary) !important;
+}
+
+.btn-secondary:hover {
+    background-color: var(--bg-card-hover);
+    border-color: var(--color-accent-teal);
+}
+
+.btn-outline-danger {
+    background-color: transparent;
+    border-color: var(--color-danger);
+    color: var(--color-danger) !important;
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--color-danger);
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+}
+
+.btn-sm {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+}
+
+.mb-2 {
+    margin-bottom: 0.5rem;
+}
+
+input[type="file"].form-control {
+    padding: 0.4rem 0.5rem;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+}
+
+input[type="file"]::file-selector-button {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 0.8rem;
+    transition: all 0.2s ease;
+    margin-right: 0.75rem;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background-color: var(--bg-card-hover);
+    border-color: var(--color-accent-teal);
+}
+
+.active-course-card {
+    border-left: 3px solid var(--color-accent-teal) !important;
+}
+
+.active-badge {
+    background-color: rgba(20, 184, 166, 0.1) !important;
+    border: 1px solid rgba(20, 184, 166, 0.2) !important;
+    color: var(--color-accent-teal) !important;
+}
+
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.modulo-bloqueado {
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    cursor: not-allowed;
+    user-select: none;
+}
+
+.modulo-bloqueado i {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.foro-bloqueado-msg {
+    background-color: rgba(20, 184, 166, 0.05);
+    border: 1px dashed rgba(20, 184, 166, 0.2);
+    color: var(--text-secondary);
+    padding: 1rem 1.5rem;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.foro-bloqueado-msg i {
+    color: var(--color-accent-teal);
+    font-size: 1.1rem;
+}
+
