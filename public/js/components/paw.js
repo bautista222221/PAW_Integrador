@@ -14,6 +14,15 @@ class PAW {
         return elemento;
     }
 
+    static escapar(texto) {
+        return String(texto ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     static cargarScript(nombre, url, fnCallback = null) {
         let elemento = document.querySelector("script#" + nombre);
         if (!elemento) {

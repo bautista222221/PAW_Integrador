@@ -35,7 +35,9 @@ class ControladorEvaluacion extends Controlador
         if (!$this->modeloInstancia->buscarPorId($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
         }
-
+        if ($this->modeloInstancia->obtenerEvaluacionPorCurso((string) $idCurso)) {
+            $this->redireccionarConError("/curso?id={$idCurso}", '⚠️ El curso ya tiene una evaluación. Editala en lugar de crear otra.');
+        }
         try {
             $this->modeloInstancia->guardarCompleta(
                 $idCurso,
@@ -60,7 +62,7 @@ class ControladorEvaluacion extends Controlador
         $this->validarSesion();
 
         $idCurso = $this->request->get('curso') ?? '';
-        
+
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID de curso no proporcionado');
             return;

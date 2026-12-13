@@ -4239,3 +4239,63 @@ input[type="file"]::file-selector-button:hover {
         padding: 1.1rem 1.25rem;
     }
 }
+
+/* ---------- Formularios de cursos y evaluaciones ----------
+   Estilos que antes estaban en línea (style="...") dentro del HTML que genera el JS */
+.opciones-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.btn-agregar-opcion {
+    margin-top: 0.75rem;
+    width: auto;
+    align-self: flex-start;
+}
+
+.btn-remove-opcion {
+    background: transparent;
+    border: none;
+    color: var(--color-danger);
+    cursor: pointer;
+    padding: 0.5rem;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.archivo-actual {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.archivo-actual a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    word-break: break-all;
+}
+
+.btn-quitar-archivo {
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: var(--color-danger);
+    background-color: rgba(239, 68, 68, 0.1);
+    cursor: pointer;
+}
+
+/* En pantallas táctiles se arrastra desde el ícono: tiene un tamaño mínimo para poder
+   tocarlo con el dedo, y touch-action evita que la página se desplace al arrastrar */
+.item-handle {
+    touch-action: none;
+    min-width: 2rem;
+    min-height: 2rem;
+    justify-content: center;
+}
