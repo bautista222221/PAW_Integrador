@@ -56,4 +56,4 @@ class ListaOrdenable {
 
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.sortable-list').forEach((lista) => new ListaOrdenable(lista));
-});f
+});
