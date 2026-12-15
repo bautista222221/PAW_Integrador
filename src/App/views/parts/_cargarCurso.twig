@@ -34,14 +34,14 @@
                     <input type="text" class="form-control mb-2" id="tema-0" name="temario[]" required>
                 </div>
             {% endif %}
-            <button class="btnCursoAdd" id="btnAgregarTema" type="button" onclick="agregarTema()">Agregar otro tema</button>
+            <button class="btnCursoAdd" id="btnAgregarTema" type="button" data-accion="agregar-tema">Agregar otro tema</button>
         </fieldset>
 
         <fieldset class="mb-3">
             <input type="hidden" id="recomendaciones_json" name="recomendaciones_json" value="{{ curso.campos.recomendaciones|default([])|json_encode }}">
 
             <legend>Recomendaciones IA</legend>
-            <button type="button" class="btn btn-primary mb-2" onclick="consultarIA()">Obtener recomendaciones</button>
+            <button type="button" class="btn btn-primary mb-2" data-accion="consultar-ia">Obtener recomendaciones</button>
 
             <div id="cargandoIA" class="alert alert-warning d-flex align-items-center mt-2" style="display:none;">
                 <svg class="spinner-border flex-shrink-0 me-2" role="status" style="width: 1.5rem; height: 1.5rem;" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -62,7 +62,7 @@
             data-modulos="{{ modulos|default([])|json_encode }}">
             <!-- Los módulos se cargarán dinámicamente mediante JS para mantener consistencia de índices -->
         </article>
-        <button class="btnCursoAdd" type="button" onclick="agregarModulo()">Agregar otro módulo</button>
+        <button class="btnCursoAdd" type="button" data-accion="agregar-modulo">Agregar otro módulo</button>
     </section>
 
     <section class="sec-cursos" aria-labelledby="extras">

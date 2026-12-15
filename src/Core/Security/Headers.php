@@ -15,10 +15,10 @@ class Headers
             header('Strict-Transport-Security: max-age=31536000');
         }
 
-        // 'unsafe-inline' es temporal: se quita al sacar los scripts en línea
+        // Content Security Policy: el navegador solo ejecuta scripts de este sitio y de jsDelivr (Chart.js).
         $csp = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+            "script-src 'self' https://cdn.jsdelivr.net",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
             "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: https:",

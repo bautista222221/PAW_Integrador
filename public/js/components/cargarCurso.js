@@ -206,7 +206,8 @@ class FormularioCurso {
             if (!respuesta.ok || datos.error) {
                 throw new Error(datos.error || 'No se pudo consultar a la IA.');
             }
-            this.mostrarRecomendaciones(Array.isArray(datos.recomendaciones) ? datos.recomendaciones : []);
+            // fallback = true: la IA no respondió y el servidor armó sugerencias generales por su cuenta
+            this.mostrarRecomendaciones(Array.isArray(datos.recomendaciones) ? datos.recomendaciones : [], datos.fallback === true);
         } catch (error) {
             this.mostrarError(error.message);
         } finally {
@@ -231,7 +232,7 @@ class FormularioCurso {
         }
     }
 
-    mostrarRecomendaciones(recomendaciones) {
+    mostrarRecomendaciones(recomendaciones, sonGenerales = false) {
         this.cajaRecomendaciones.style.display = 'block';
         this.cajaRecomendaciones.classList.replace('alert-danger', 'alert-info');
 
@@ -241,7 +242,8 @@ class FormularioCurso {
         }
 
         this.cajaRecomendaciones.innerHTML = `
-            <strong>Recomendaciones IA:</strong>
+            <strong>${sonGenerales ? 'Recomendaciones generales:' : 'Recomendaciones IA:'}</strong>
+            ${sonGenerales ? '<p class="small mb-0">La IA no respondió, así que se muestran sugerencias generales según el tema del curso. Revisalas antes de guardar.</p>' : ''}
             <div class="mt-2 mb-3" data-rol="lista-recomendaciones"></div>
             <button type="button" class="btn btn-sm btn-secondary" data-accion="agregar-recomendacion">Agregar recomendación</button>
         `;
@@ -314,16 +316,7 @@ class FormularioCurso {
 
 document.addEventListener('DOMContentLoaded', () => {
     const formulario = document.querySelector('.form-cargarCurso');
-    if (!formulario) return;
-
-    const cursos = new FormularioCurso(formulario);
-
-    // TEMPORAL: las vistas actuales todavía usan onclick="agregarModulo()", etc.
-    // Cuando las vistas de Twig usen data-accion, borrar este bloque.
-    Object.assign(window, {
-        agregarTema: () => cursos.agregarTema(),
-        eliminarTema: (boton) => cursos.eliminarTema(boton),
-        agregarModulo: () => cursos.agregarModulo(),
-        consultarIA: () => cursos.consultarIA(),
-    });
+    if (formulario) {
+        new FormularioCurso(formulario);
+    }
 });

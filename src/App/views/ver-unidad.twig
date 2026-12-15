@@ -14,7 +14,7 @@
 
             <div class="selector-indice-unidad">
                 <label for="saltar-modulo" style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-right: 0.5rem;"><i class="fa-solid fa-list-ul"></i> Unidades:</label>
-                <select id="saltar-modulo" onchange="location = this.value;">
+                <select id="saltar-modulo" data-navegar>
                     {% for m in modulos %}
                         <option value="/ver-modulo?modulo={{ m.id|url_encode }}" {{ (m.id == modulo.id) ? 'selected' : '' }}>
                             {{ loop.index }}. {{ m.titulo }}

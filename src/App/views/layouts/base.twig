@@ -5,21 +5,10 @@
     <meta name="csrf-token" content="{{ csrfToken }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <script>
-        (function() {
-            var guardado = localStorage.getItem('pad-theme');
-            var tema;
-            if (guardado === 'dark' || guardado === 'light') {
-                tema = guardado;
-            } else {
-                tema = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-            }
-            document.documentElement.setAttribute('data-theme', tema);
-        })();
-    </script>
+    <script src="/js/components/temaInicial.js"></script>
 
-    <link rel="stylesheet" href="./styles/styles.css">
-    <link rel="icon" type="./images/favicon.ico" href="/images/favicon.ico">
+    <link rel="stylesheet" href="/styles/styles.css">
+    <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -27,15 +16,15 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     {% block styles %}{% endblock %}
-    <script src="js/components/paw.js"></script>
-    <script src="js/app.js" defer></script>
-    <title> {% block title %}PAD{% endblock %}</title>
+    <script src="/js/components/paw.js"></script>
+    <script src="/js/app.js" defer></script>
+    <title>PAD - {% block title %}Plataforma de Aprendizaje Dinámico{% endblock %}</title>
 </head>
 <body>
     <header>
         <h1>
             <a class="logo" href="/">
-                <img src="images/PAD.png" alt="PAD Logo">
+                <img src="/images/PAD.png" alt="PAD Logo">
             </a>
         </h1>
         <nav class="nav-bar">
@@ -78,7 +67,7 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <a class="logo" href="/">
-                    <img src="images/PAD.png" alt="PAD Logo">
+                    <img src="/images/PAD.png" alt="PAD Logo">
                 </a>
                 <p class="brand-desc">Plataforma de Aprendizaje Dinámico con preguntas de opción múltiple, ordenación y completado de texto, con corrección automática e inmediata.</p>
             </div>

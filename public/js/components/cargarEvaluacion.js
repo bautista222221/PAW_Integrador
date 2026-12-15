@@ -236,11 +236,7 @@ class FormularioEvaluacion {
 
 document.addEventListener('DOMContentLoaded', () => {
     const formulario = document.querySelector('.form-cargarEvaluacion');
-    if (!formulario) return;
-
-    const evaluacion = new FormularioEvaluacion(formulario);
-
-    // TEMPORAL: la vista actual todavía usa onclick="agregarPregunta()".
-    // Cuando la vista de Twig use data-accion="agregar-pregunta", borrar esta línea.
-    window.agregarPregunta = () => evaluacion.agregarPregunta();
+    if (formulario) {
+        new FormularioEvaluacion(formulario);
+    }
 });

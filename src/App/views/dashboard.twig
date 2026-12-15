@@ -124,14 +124,7 @@
     </main>
 {% endblock %}
 {% block scripts %}
-    <!-- Carga Chart.js desde CDN y luego inicializa el Dashboard -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            PAW.cargarScript('ChartJS', 'https://cdn.jsdelivr.net/npm/chart.js', function () {
-                PAW.cargarScript('DashboardJS', 'js/components/dashboard.js', function () {
-                    new Dashboard().init();
-                });
-            });
-        });
-    </script>
+    {# Versión fija de Chart.js: así una actualización de la librería no cambia el sitio sin que lo sepamos #}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+    <script src="/js/components/dashboard.js" defer></script>
 {% endblock %}

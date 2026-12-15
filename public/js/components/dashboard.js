@@ -394,3 +394,6 @@ class Dashboard {
         contenedor.style.display = 'flex';
     }
 }
+
+// Los scripts con defer se ejecutan en orden: cuando llega este, Chart.js ya está cargado
+document.addEventListener('DOMContentLoaded', () => new Dashboard().init());
