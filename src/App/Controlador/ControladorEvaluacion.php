@@ -31,6 +31,8 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
+        set_time_limit(120);
+
         $idCurso = (int) $this->request->get('id_curso');
         if (!$this->modeloInstancia->buscarPorId($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
@@ -219,6 +221,8 @@ class ControladorEvaluacion extends Controlador
         if (!$this->validarAdmin()) {
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
+
+        set_time_limit(120);
 
         $idCurso = (int) $this->request->get('id_curso');
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionPorCurso((string) $idCurso);

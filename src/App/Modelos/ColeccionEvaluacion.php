@@ -188,6 +188,7 @@ class ColeccionEvaluacion extends Modelo
                 $this->eliminarPreguntasDeEvaluacion($idEvaluacion); // las opciones se borran en cascada
             }
 
+            $opcionesParaGuardar = [];
             foreach ($preguntasValidas as $pregunta) {
                 $idPregunta = $this->crearPregunta([
                     'id_evaluacion' => $idEvaluacion,
@@ -196,8 +197,17 @@ class ColeccionEvaluacion extends Modelo
                     'palabra_correcta' => $pregunta['palabra_correcta'],
                 ]);
                 foreach ($pregunta['opciones'] as $opcion) {
-                    $this->crearOpcion(['id_pregunta' => $idPregunta] + $opcion);
+                    $opcionesParaGuardar[] = [
+                        'id_pregunta' => $idPregunta,
+                        'texto' => $opcion['texto'],
+                        'es_correcta' => $opcion['es_correcta'],
+                        'posicion_correcta' => $opcion['posicion_correcta'] ?? null,
+                    ];
                 }
+            }
+
+            if (!$this->queryBuilder->insertMany($this->tableOpciones, $opcionesParaGuardar)) {
+                throw new \RuntimeException('No se pudieron guardar las opciones de la evaluación.');
             }
         });
     }
@@ -217,6 +227,9 @@ class ColeccionEvaluacion extends Modelo
             $palabra = trim($opcionesForm[0]['respuesta_correcta'] ?? '');
             if ($frase === '' || $palabra === '') {
                 throw new InvalidValueFormatException("Pregunta {$numero}: completá la frase y la palabra correcta.");
+            }
+            if (!preg_match('/_+/', $frase)) {
+                throw new InvalidValueFormatException("Pregunta {$numero}: la frase debe incluir al menos un guion bajo (_) para indicar dónde completar.");
             }
             return ['tipo' => $tipo, 'enunciado' => $frase, 'palabra_correcta' => $palabra, 'opciones' => []];
         }

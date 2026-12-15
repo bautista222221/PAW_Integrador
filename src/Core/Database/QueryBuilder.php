@@ -95,6 +95,57 @@ class QueryBuilder
         return $stmt->execute();
     }
 
+    public function insertMany(string $tabla, array $filas): bool
+    {
+        if (empty($filas)) {
+            return true;
+        }
+
+        $campos = array_keys($filas[0]);
+        if (empty($campos)) {
+            throw new \InvalidArgumentException('Cada fila debe contener al menos un campo.');
+        }
+
+        foreach ($filas as $fila) {
+            if (array_keys($fila) !== $campos) {
+                throw new \InvalidArgumentException('Todas las filas deben contener los mismos campos en el mismo orden.');
+            }
+        }
+
+        $filasPorLote = max(1, min(200, intdiv(900, count($campos))));
+        foreach (array_chunk($filas, $filasPorLote) as $lote) {
+            $placeholdersPorFila = [];
+            $binds = [];
+
+            foreach ($lote as $indiceFila => $fila) {
+                $placeholdersFila = [];
+                foreach ($campos as $campo) {
+                    $placeholder = ":valor_{$indiceFila}_{$campo}";
+                    $placeholdersFila[] = $placeholder;
+                    $binds[$placeholder] = $fila[$campo];
+                }
+                $placeholdersPorFila[] = '(' . implode(', ', $placeholdersFila) . ')';
+            }
+
+            $query = "INSERT INTO {$tabla} (" . implode(', ', $campos) . ') VALUES '
+                . implode(', ', $placeholdersPorFila);
+            $stmt = $this->pdo->prepare($query);
+
+            foreach ($binds as $placeholder => $valor) {
+                $tipo = is_int($valor) ? PDO::PARAM_INT
+                    : (is_bool($valor) ? PDO::PARAM_BOOL
+                    : (is_null($valor) ? PDO::PARAM_NULL : PDO::PARAM_STR));
+                $stmt->bindValue($placeholder, $valor, $tipo);
+            }
+
+            if (!$stmt->execute()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function insertConReturnId($tabla, $valores)
     {
         $campos = array_keys($valores);

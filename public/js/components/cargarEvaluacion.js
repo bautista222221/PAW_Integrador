@@ -41,6 +41,20 @@ class FormularioEvaluacion {
         if (this.preguntas.querySelectorAll('.pregunta-card').length === 0) {
             evento.preventDefault();
             alert('⚠️ Debés agregar al menos una pregunta para poder guardar la evaluación.');
+            return;
+        }
+
+        const fraseSinEspacio = [...this.preguntas.querySelectorAll('.pregunta-card')].find((tarjeta) => {
+            if (tarjeta.querySelector('[data-rol="tipo"]').value !== 'completar') return false;
+            const frase = tarjeta.querySelector('[name$="[opciones][0][enunciado]"]');
+            return !frase?.value.includes('_');
+        });
+
+        if (fraseSinEspacio) {
+            evento.preventDefault();
+            const frase = fraseSinEspacio.querySelector('[name$="[opciones][0][enunciado]"]');
+            alert('⚠️ Las preguntas de completar deben incluir al menos un guion bajo (_) para indicar dónde va la respuesta.');
+            frase?.focus();
         }
     }
 
