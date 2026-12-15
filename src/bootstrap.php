@@ -14,15 +14,15 @@ use PAW\src\Core\Security\CSRF;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
+$config = new Config;
+$produccion = $config->get('APP_ENV') !== 'development';
 
 $loader = new FilesystemLoader([__DIR__ . "/App/views"]);
 $twig = new Environment($loader, [
-    "cache" => false,
-    'debug' => true,
+    'cache' => false,
+    'debug' => !$produccion,
     'autoescape' => 'html',
 ]);
-
-$config = new Config;
 
 $log = new Logger('Paw-Integrador');
 $handler = new StreamHandler($config->get('LOG_PATH'));
@@ -35,7 +35,7 @@ $connection = $connectionBuilder->make($config);
 
 $whoops = new \Whoops\Run;
 
-if ($config->get('APP_ENV') === 'development') {
+if (!$produccion) {
     // En desarrollo: detalle completo del error
     $whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
 } else {
@@ -53,7 +53,6 @@ if ($config->get('APP_ENV') === 'development') {
 
 $whoops->register();
 
-$produccion = $config->get('APP_ENV') !== 'development';
 Headers::enviar($produccion);
 Sesion::iniciar($produccion);
 

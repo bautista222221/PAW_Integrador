@@ -46,7 +46,7 @@ class Router
 
     public function existeRuta($path, $metodoHttp)
     {
-        return array_key_exists($path, $this->rutas[$metodoHttp]);
+        return isset($this->rutas[$metodoHttp][$path]);
     }
 
     public function getController($path, $metodoHttp)

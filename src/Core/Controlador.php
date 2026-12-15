@@ -10,8 +10,6 @@ use Twig\Environment;
 
 class Controlador
 {
-    public string $viewsDir;
-
     protected Config $config;
     protected Logger $logger;
     protected PDO $conexion;
@@ -29,7 +27,6 @@ class Controlador
         $this->conexion = $conexion;
         $this->request = $request;
         $this->twig = $twig;
-        $this->viewsDir = __DIR__ . "/../App/views/";
 
         if (!is_null($this->modelo)) {
             $this->modeloInstancia = $this->crearModelo($this->modelo);

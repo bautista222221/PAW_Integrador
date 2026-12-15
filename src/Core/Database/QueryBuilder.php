@@ -15,6 +15,7 @@ class QueryBuilder
         $this->pdo = $pdo;
     }
 
+    // Ejecuta varias operaciones como una sola: si alguna falla, se deshacen todas
     public function transaccion(callable $operaciones)
     {
         $this->pdo->beginTransaction();
@@ -95,6 +96,8 @@ class QueryBuilder
         return $stmt->execute();
     }
 
+    // Inserta muchas filas con una sola consulta. 
+    // Devuelve true si todas se insertaron, false si alguna falló.
     public function insertMany(string $tabla, array $filas): bool
     {
         if (empty($filas)) {
@@ -144,6 +147,21 @@ class QueryBuilder
         }
 
         return true;
+    }
+
+    // Pide $cantidad ids nuevos de la columna "id" de una tabla, en una sola consulta.
+    public function reservarIds(string $tabla, int $cantidad): array
+    {
+        if ($cantidad <= 0) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare(
+            "SELECT nextval(pg_get_serial_sequence(:tabla, 'id')) AS id FROM generate_series(1, :cantidad)"
+        );
+        $stmt->bindValue(':tabla', $tabla, PDO::PARAM_STR);
+        $stmt->bindValue(':cantidad', $cantidad, PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function insertConReturnId($tabla, $valores)
@@ -218,6 +236,7 @@ class QueryBuilder
 
         return $stmt->execute();
     }
+    
     public function count(string $tabla, array $parametros = []): int
     {
         $condiciones = [];
