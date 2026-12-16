@@ -64,6 +64,15 @@ class Modulo extends Modelo
 
     public function setUrl(string $url)
     {
+        $url = trim($url);
+        $esArchivoSubido = str_starts_with($url, '/uploads/');
+        $esWeb = filter_var($url, FILTER_VALIDATE_URL)
+            && in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true);
+
+        // Evita links como "javascript:..." que ejecutarían código al abrirlos
+        if ($url !== '' && !$esArchivoSubido && !$esWeb) {
+            throw new InvalidValueFormatException("El link debe empezar con http:// o https://.");
+        }
         $this->campos['url'] = $url;
     }
 

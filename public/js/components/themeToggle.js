@@ -19,7 +19,7 @@ class ThemeToggle {
     static STORAGE_KEY = 'pad-theme';
 
     constructor() {
-        // Detectar y aplicar tema al instanciar (el script en head.php ya lo hace,
+        // Detectar y aplicar tema al instanciar (temaInicial.js ya lo hace,
         // pero esto asegura sincronización del ícono)
         this.tema = this.obtenerTemaActual();
     }

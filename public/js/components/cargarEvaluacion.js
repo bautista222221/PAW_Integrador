@@ -1,267 +1,242 @@
-let preguntaIndex = 0;
+class FormularioEvaluacion {
+    static TIPOS = {
+        'multiple-choice': 'Múltiple Opción',
+        'ordenar': 'Ordenar Elementos',
+        'completar': 'Completar Texto',
+    };
 
-function agregarPregunta(datos = null) {
-    const container = document.getElementById('preguntas-container');
-    if (!container) return;
+    constructor(formulario) {
+        this.formulario = formulario;
+        this.preguntas = formulario.querySelector('#preguntas-container');
+        this.siguientePregunta = 0; // índice único para los name="preguntas[i][...]"
 
-    const enunciadoVal = datos ? (datos.enunciado || '') : '';
-    const tipoVal = datos ? (datos.tipo || 'multiple-choice') : 'multiple-choice';
+        formulario.addEventListener('click', (evento) => this.alHacerClic(evento));
+        formulario.addEventListener('change', (evento) => this.alCambiar(evento));
+        formulario.addEventListener('submit', (evento) => this.alEnviar(evento));
 
-    const section = document.createElement('section');
-    section.classList.add('pregunta-card');
-    section.innerHTML = `
-        <div class="pregunta-card-header">
-            <h4>Pregunta #${preguntaIndex + 1}</h4>
-            <button type="button" class="btn-remove-pregunta" onclick="eliminarPregunta(this)" title="Eliminar pregunta">
-                <i class="fa-solid fa-trash-can"></i>
-            </button>
-        </div>
-        
-        <div class="pregunta-card-body">
-            <div class="input-box mb-3">
-                <label>Enunciado de la Pregunta:</label>
-                <input type="text" class="form-control" name="preguntas[${preguntaIndex}][enunciado]" placeholder="Ej: ¿Cuál es la sintaxis correcta para declarar una variable?" value="${enunciadoVal.replace(/"/g, '&quot;')}" required>
+        this.cargarPreguntasIniciales();
+    }
+
+    alHacerClic(evento) {
+        const boton = evento.target.closest('[data-accion]');
+        if (!boton) return;
+        const tarjeta = boton.closest('.pregunta-card');
+
+        const acciones = {
+            'agregar-pregunta': () => this.agregarPregunta(),
+            'eliminar-pregunta': () => this.eliminarPregunta(tarjeta),
+            'agregar-opcion': () => this.agregarOpcion(tarjeta),
+            'eliminar-opcion': () => this.eliminarOpcion(boton, tarjeta),
+        };
+        acciones[boton.dataset.accion]?.();
+    }
+
+    alCambiar(evento) {
+        if (evento.target.matches('[data-rol="tipo"]')) {
+            this.mostrarOpciones(evento.target.closest('.pregunta-card'));
+        }
+    }
+
+    alEnviar(evento) {
+        if (this.preguntas.querySelectorAll('.pregunta-card').length === 0) {
+            evento.preventDefault();
+            alert('⚠️ Debés agregar al menos una pregunta para poder guardar la evaluación.');
+            return;
+        }
+
+        const fraseSinEspacio = [...this.preguntas.querySelectorAll('.pregunta-card')].find((tarjeta) => {
+            if (tarjeta.querySelector('[data-rol="tipo"]').value !== 'completar') return false;
+            const frase = tarjeta.querySelector('[name$="[opciones][0][enunciado]"]');
+            return !frase?.value.includes('_');
+        });
+
+        if (fraseSinEspacio) {
+            evento.preventDefault();
+            const frase = fraseSinEspacio.querySelector('[name$="[opciones][0][enunciado]"]');
+            alert('⚠️ Las preguntas de completar deben incluir al menos un guion bajo (_) para indicar dónde va la respuesta.');
+            frase?.focus();
+        }
+    }
+
+    cargarPreguntasIniciales() {
+        let iniciales = [];
+        try {
+            iniciales = JSON.parse(this.preguntas.dataset.preguntas || '[]');
+        } catch (error) {
+            console.error('No se pudieron leer las preguntas de la evaluación', error);
+        }
+
+        if (iniciales.length > 0) {
+            iniciales.forEach((pregunta) => this.agregarPregunta(pregunta));
+        } else {
+            this.agregarPregunta(); // al crear, se empieza con una pregunta vacía
+        }
+    }
+
+    // ---------- Preguntas ----------
+
+    agregarPregunta(datos = {}) {
+        const i = this.siguientePregunta++;
+        const tipo = datos.tipo || 'multiple-choice';
+        const e = PAW.escapar;
+
+        const opcionesTipo = Object.entries(FormularioEvaluacion.TIPOS)
+            .map(([valor, texto]) => `<option value="${valor}" ${valor === tipo ? 'selected' : ''}>${texto}</option>`)
+            .join('');
+
+        const tarjeta = document.createElement('section');
+        tarjeta.className = 'pregunta-card';
+        tarjeta.dataset.indice = i;
+        tarjeta.innerHTML = `
+            <div class="pregunta-card-header">
+                <h4></h4>
+                <button type="button" class="btn-remove-pregunta" data-accion="eliminar-pregunta" title="Eliminar pregunta">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
             </div>
 
-            <div class="input-box mb-3">
-                <label>Tipo de Ejercicio:</label>
-                <select class="form-select" name="preguntas[${preguntaIndex}][tipo]" onchange="mostrarOpciones(this, ${preguntaIndex})">
-                    <option value="multiple-choice" ${tipoVal === 'multiple-choice' ? 'selected' : ''}>Múltiple Opción</option>
-                    <option value="ordenar" ${tipoVal === 'ordenar' ? 'selected' : ''}>Ordenar Elementos</option>
-                    <option value="completar" ${tipoVal === 'completar' ? 'selected' : ''}>Completar Texto</option>
-                </select>
-            </div>
-
-            <div id="opciones-${preguntaIndex}" class="opciones-container-box"></div>
-        </div>
-    `;
-
-    container.appendChild(section);
-    mostrarOpciones(section.querySelector('select'), preguntaIndex, datos);
-    preguntaIndex++;
-}
-
-function eliminarPregunta(button) {
-    button.closest('.pregunta-card').remove();
-    reindexarPreguntas();
-}
-
-function reindexarPreguntas() {
-    const cards = document.querySelectorAll('.preguntas-list-container .pregunta-card');
-    cards.forEach((card, index) => {
-        card.querySelector('.pregunta-card-header h4').innerText = `Pregunta #${index + 1}`;
-    });
-}
-
-function mostrarOpciones(select, index, datos = null) {
-    const tipo = select.value;
-    const container = document.getElementById(`opciones-${index}`);
-    if (!container) return;
-    container.innerHTML = "";
-
-    if (tipo === "multiple-choice") {
-        container.innerHTML = `
-            <div class="opciones-title"><i class="fa-solid fa-list-ul"></i> Opciones de Respuesta (Selecciona la correcta)</div>
-            <div id="mc-options-list-${index}" class="opciones-mc-grid" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
-            <button type="button" class="btnCursoAdd" style="margin-top: 0.75rem; width: auto; align-self: flex-start;" onclick="agregarOpcionMC(${index})">
-                <i class="fa-solid fa-plus"></i> Agregar Opción
-            </button>
-        `;
-        if (datos && datos.opciones && datos.opciones.length > 0) {
-            datos.opciones.forEach(opcion => {
-                agregarOpcionMC(index, opcion.texto, opcion.es_correcta);
-            });
-        } else {
-            for (let i = 0; i < 3; i++) {
-                agregarOpcionMC(index);
-            }
-        }
-    } else if (tipo === "ordenar") {
-        container.innerHTML = `
-            <div class="opciones-title"><i class="fa-solid fa-arrow-down-1-9"></i> Elementos a Ordenar (Define el orden correcto)</div>
-            <div id="order-options-list-${index}" class="opciones-order-grid" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
-            <button type="button" class="btnCursoAdd" style="margin-top: 0.75rem; width: auto; align-self: flex-start;" onclick="agregarOpcionOrdenar(${index})">
-                <i class="fa-solid fa-plus"></i> Agregar Elemento
-            </button>
-        `;
-        if (datos && datos.opciones && datos.opciones.length > 0) {
-            const sortedOptions = [...datos.opciones].sort((a, b) => (a.posicion_correcta || 0) - (b.posicion_correcta || 0));
-            sortedOptions.forEach(opcion => {
-                agregarOpcionOrdenar(index, opcion.texto);
-            });
-        } else {
-            for (let i = 0; i < 3; i++) {
-                agregarOpcionOrdenar(index);
-            }
-        }
-    } else if (tipo === "completar") {
-        const enunciadoVal = datos ? (datos.enunciado || '') : '';
-        const respuestaVal = datos ? (datos.palabra_correcta || '') : '';
-        container.innerHTML = `
-            <div class="opciones-title"><i class="fa-solid fa-pen-to-square"></i> Completar espacios en blanco</div>
-            <div class="opciones-completar-box">
+            <div class="pregunta-card-body">
                 <div class="input-box mb-3">
-                    <label>Texto con espacio a completar (usa "_" para indicar el espacio en blanco):</label>
-                    <input type="text" class="form-control" name="preguntas[${index}][opciones][0][enunciado]" placeholder="Ej: La etiqueta _ sirve para enlazar un archivo CSS" value="${enunciadoVal.replace(/"/g, '&quot;')}" required>
+                    <label for="enunciado-${i}">Enunciado de la Pregunta:</label>
+                    <input type="text" class="form-control" id="enunciado-${i}" name="preguntas[${i}][enunciado]" placeholder="Ej: ¿Cuál es la sintaxis correcta para declarar una variable?" value="${e(datos.enunciado)}" required>
                 </div>
-                <div class="input-box">
-                    <label>Palabra o Respuesta Correcta Esperada:</label>
-                    <input type="text" class="form-control" name="preguntas[${index}][opciones][0][respuesta_correcta]" placeholder="Ej: link" value="${respuestaVal.replace(/"/g, '&quot;')}" required>
+
+                <div class="input-box mb-3">
+                    <label for="tipo-${i}">Tipo de Ejercicio:</label>
+                    <select class="form-select" id="tipo-${i}" name="preguntas[${i}][tipo]" data-rol="tipo">${opcionesTipo}</select>
                 </div>
+
+                <div class="opciones-container-box" data-rol="opciones"></div>
             </div>
         `;
+
+        this.preguntas.appendChild(tarjeta);
+        this.mostrarOpciones(tarjeta, datos);
+        this.renumerarPreguntas();
     }
-}
 
-function agregarOpcionMC(qIndex, texto = "", esCorrecta = 0) {
-    const list = document.getElementById(`mc-options-list-${qIndex}`);
-    if (!list) return;
-    const row = document.createElement('div');
-    row.className = 'opcion-field-row';
-    row.style.display = 'flex';
-    row.style.alignItems = 'center';
-    row.style.gap = '1rem';
-    row.style.width = '100%';
-
-    row.innerHTML = `
-        <div class="opcion-input-group" style="flex: 1; display: flex; align-items: center; gap: 0.5rem;">
-            <span class="opcion-prefix"></span>
-            <input type="text" class="form-control" placeholder="Escribe una opción" value="${texto.replace(/"/g, '&quot;')}" required style="flex: 1;">
-        </div>
-        <label class="radio-correcta-label" style="display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; cursor: pointer; margin-bottom: 0;">
-            <input type="radio" ${esCorrecta ? 'checked' : ''} required>
-            <span class="radio-indicator"></span>
-            <span class="radio-text">Correcta</span>
-        </label>
-        <button type="button" class="btn-remove-opcion" onclick="eliminarOpcionRow(this, ${qIndex}, 'mc')" title="Eliminar opción" style="background: transparent; border: none; color: var(--color-danger); cursor: pointer; padding: 0.5rem; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    `;
-    list.appendChild(row);
-    reindexarOpcionesMC(qIndex);
-}
-
-function reindexarOpcionesMC(qIndex) {
-    const list = document.getElementById(`mc-options-list-${qIndex}`);
-    if (!list) return;
-    const rows = list.children;
-    const isSingleRadioChecked = Array.from(rows).some(row => row.querySelector('input[type="radio"]').checked);
-
-    Array.from(rows).forEach((row, i) => {
-        const char = String.fromCharCode(65 + i);
-        row.querySelector('.opcion-prefix').innerText = char;
-
-        const textInput = row.querySelector('input[type="text"]');
-        textInput.name = `preguntas[${qIndex}][opciones][${i}][texto]`;
-        textInput.placeholder = `Escribe la opción ${char}`;
-
-        const radioInput = row.querySelector('input[type="radio"]');
-        radioInput.name = `preguntas[${qIndex}][correcta]`;
-        radioInput.value = i;
-
-        if (i === 0 && !isSingleRadioChecked) {
-            radioInput.checked = true;
-        }
-
-        const removeBtn = row.querySelector('.btn-remove-opcion');
-        if (rows.length <= 2) {
-            removeBtn.style.visibility = 'hidden';
-        } else {
-            removeBtn.style.visibility = 'visible';
-        }
-    });
-}
-
-function agregarOpcionOrdenar(qIndex, texto = "") {
-    const list = document.getElementById(`order-options-list-${qIndex}`);
-    if (!list) return;
-    const row = document.createElement('div');
-    row.className = 'opcion-field-row';
-    row.style.display = 'flex';
-    row.style.alignItems = 'center';
-    row.style.gap = '1rem';
-    row.style.width = '100%';
-
-    row.innerHTML = `
-        <div class="opcion-input-group" style="flex: 1; display: flex; align-items: center; gap: 0.5rem;">
-            <span class="opcion-prefix"></span>
-            <input type="text" class="form-control" placeholder="Escribe el elemento" value="${texto.replace(/"/g, '&quot;')}" required style="flex: 1;">
-        </div>
-        <input type="hidden">
-        <button type="button" class="btn-remove-opcion" onclick="eliminarOpcionRow(this, ${qIndex}, 'ordenar')" title="Eliminar elemento" style="background: transparent; border: none; color: var(--color-danger); cursor: pointer; padding: 0.5rem; font-size: 1.1rem; display: flex; align-items: center; justify-content: center;">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    `;
-    list.appendChild(row);
-    reindexarOpcionesOrdenar(qIndex);
-}
-
-function reindexarOpcionesOrdenar(qIndex) {
-    const list = document.getElementById(`order-options-list-${qIndex}`);
-    if (!list) return;
-    const rows = list.children;
-
-    Array.from(rows).forEach((row, i) => {
-        row.querySelector('.opcion-prefix').innerText = i + 1;
-
-        const textInput = row.querySelector('input[type="text"]');
-        textInput.name = `preguntas[${qIndex}][opciones][${i}][texto]`;
-        textInput.placeholder = `Elemento en posición ${i + 1}`;
-
-        const hiddenInput = row.querySelector('input[type="hidden"]');
-        hiddenInput.name = `preguntas[${qIndex}][opciones][${i}][posicion]`;
-        hiddenInput.value = i + 1;
-
-        const removeBtn = row.querySelector('.btn-remove-opcion');
-        if (rows.length <= 2) {
-            removeBtn.style.visibility = 'hidden';
-        } else {
-            removeBtn.style.visibility = 'visible';
-        }
-    });
-}
-
-function eliminarOpcionRow(button, qIndex, tipo) {
-    button.closest('.opcion-field-row').remove();
-    if (tipo === 'mc') {
-        reindexarOpcionesMC(qIndex);
-    } else {
-        reindexarOpcionesOrdenar(qIndex);
+    eliminarPregunta(tarjeta) {
+        tarjeta.remove();
+        this.renumerarPreguntas();
     }
-}
 
-document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector('.form-cargarEvaluacion');
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            const questionCards = document.querySelectorAll('.preguntas-list-container .pregunta-card');
-            if (questionCards.length === 0) {
-                e.preventDefault();
-                alert('⚠️ Debes agregar al menos una pregunta para poder guardar la evaluación.');
-            }
+    renumerarPreguntas() {
+        this.preguntas.querySelectorAll('.pregunta-card').forEach((tarjeta, i) => {
+            tarjeta.querySelector('.pregunta-card-header h4').textContent = `Pregunta #${i + 1}`;
         });
     }
 
-    const container = document.getElementById('preguntas-container');
-    if (container) {
-        const rawData = container.dataset.preguntas;
-        let preguntasIniciales = [];
-        
-        try {
-            if (rawData) {
-                preguntasIniciales = JSON.parse(rawData);
-            }
-        } catch (err) {
-            console.error("Error al decodificar preguntas iniciales:", err);
+    // ---------- Opciones según el tipo de pregunta ----------
+
+    mostrarOpciones(tarjeta, datos = {}) {
+        const i = tarjeta.dataset.indice;
+        const tipo = tarjeta.querySelector('[data-rol="tipo"]').value;
+        const caja = tarjeta.querySelector('[data-rol="opciones"]');
+        const e = PAW.escapar;
+
+        if (tipo === 'completar') {
+            caja.innerHTML = `
+                <div class="opciones-title"><i class="fa-solid fa-pen-to-square"></i> Completar espacios en blanco</div>
+                <div class="opciones-completar-box">
+                    <div class="input-box mb-3">
+                        <label for="frase-${i}">Texto con espacio a completar (usá "_" para indicar el espacio en blanco):</label>
+                        <input type="text" class="form-control" id="frase-${i}" name="preguntas[${i}][opciones][0][enunciado]" placeholder="Ej: La etiqueta _ sirve para enlazar un archivo CSS" value="${e(datos.enunciado)}" required>
+                    </div>
+                    <div class="input-box">
+                        <label for="palabra-${i}">Palabra o Respuesta Correcta Esperada:</label>
+                        <input type="text" class="form-control" id="palabra-${i}" name="preguntas[${i}][opciones][0][respuesta_correcta]" placeholder="Ej: link" value="${e(datos.palabra_correcta)}" required>
+                    </div>
+                </div>
+            `;
+            return;
         }
 
-        if (preguntasIniciales && preguntasIniciales.length > 0) {
-            preguntasIniciales.forEach(preg => {
-                agregarPregunta(preg);
-            });
-        } else {
-            // Si es agregar, cargamos una pregunta por defecto
-            agregarPregunta();
+        const esMultiple = tipo === 'multiple-choice';
+        caja.innerHTML = esMultiple ? `
+            <div class="opciones-title"><i class="fa-solid fa-list-ul"></i> Opciones de Respuesta (Seleccioná la correcta)</div>
+            <div class="opciones-lista" data-rol="lista-opciones"></div>
+            <button type="button" class="btnCursoAdd btn-agregar-opcion" data-accion="agregar-opcion">
+                <i class="fa-solid fa-plus"></i> Agregar Opción
+            </button>
+        ` : `
+            <div class="opciones-title"><i class="fa-solid fa-arrow-down-1-9"></i> Elementos a Ordenar (Definí el orden correcto)</div>
+            <div class="opciones-lista" data-rol="lista-opciones"></div>
+            <button type="button" class="btnCursoAdd btn-agregar-opcion" data-accion="agregar-opcion">
+                <i class="fa-solid fa-plus"></i> Agregar Elemento
+            </button>
+        `;
+
+        let opciones = datos.opciones || [];
+        if (!esMultiple) {
+            // En "ordenar" se muestran en el orden correcto, que es el que define el admin
+            opciones = [...opciones].sort((a, b) => (a.posicion_correcta || 0) - (b.posicion_correcta || 0));
         }
+        if (opciones.length === 0) {
+            opciones = [{}, {}, {}];
+        }
+        opciones.forEach((opcion) => this.agregarOpcion(tarjeta, opcion.texto, opcion.es_correcta));
+    }
+
+    agregarOpcion(tarjeta, texto = '', esCorrecta = false) {
+        const esMultiple = tarjeta.querySelector('[data-rol="tipo"]').value === 'multiple-choice';
+        const fila = document.createElement('div');
+        fila.className = 'opcion-field-row';
+        fila.innerHTML = `
+            <div class="opcion-input-group">
+                <span class="opcion-prefix"></span>
+                <input type="text" class="form-control" value="${PAW.escapar(texto)}" required>
+            </div>
+            ${esMultiple ? `
+            <label class="radio-correcta-label">
+                <input type="radio" ${esCorrecta ? 'checked' : ''} required>
+                <span class="radio-indicator"></span>
+                <span class="radio-text">Correcta</span>
+            </label>` : ''}
+            <button type="button" class="btn-remove-opcion" data-accion="eliminar-opcion" title="Eliminar opción">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        `;
+        tarjeta.querySelector('[data-rol="lista-opciones"]').appendChild(fila);
+        this.renumerarOpciones(tarjeta);
+    }
+
+    eliminarOpcion(boton, tarjeta) {
+        boton.closest('.opcion-field-row').remove();
+        this.renumerarOpciones(tarjeta);
+    }
+
+    // Recalcula letras/números, los name de los campos y qué opción es la correcta
+    renumerarOpciones(tarjeta) {
+        const i = tarjeta.dataset.indice;
+        const esMultiple = tarjeta.querySelector('[data-rol="tipo"]').value === 'multiple-choice';
+        const filas = [...tarjeta.querySelectorAll('.opcion-field-row')];
+        const hayCorrecta = filas.some((fila) => fila.querySelector('input[type="radio"]')?.checked);
+
+        filas.forEach((fila, j) => {
+            const marca = esMultiple ? String.fromCharCode(65 + j) : String(j + 1); // A, B, C... o 1, 2, 3...
+            fila.querySelector('.opcion-prefix').textContent = marca;
+
+            const texto = fila.querySelector('input[type="text"]');
+            texto.name = `preguntas[${i}][opciones][${j}][texto]`;
+            texto.placeholder = esMultiple ? `Escribí la opción ${marca}` : `Elemento en posición ${marca}`;
+            texto.setAttribute('aria-label', texto.placeholder);
+
+            const radio = fila.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.name = `preguntas[${i}][correcta]`;
+                radio.value = j;
+                if (j === 0 && !hayCorrecta) radio.checked = true;
+            }
+
+            // Siempre tiene que haber al menos dos opciones
+            fila.querySelector('.btn-remove-opcion').style.visibility = filas.length <= 2 ? 'hidden' : 'visible';
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const formulario = document.querySelector('.form-cargarEvaluacion');
+    if (formulario) {
+        new FormularioEvaluacion(formulario);
     }
 });

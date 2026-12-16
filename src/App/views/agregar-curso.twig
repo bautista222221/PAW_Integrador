@@ -1,0 +1,12 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}Agregar nuevo curso{% endblock %}
+
+{% block content %}
+    <main class="main-agregarCurso">
+        <section class="contenedor-agregarCurso">
+            <h1 class="form-title">Agregar nuevo curso</h1>
+            {% include 'parts/_cargarCurso.twig' %}
+        </section>
+    </main>
+{% endblock %}

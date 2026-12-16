@@ -9,30 +9,18 @@ class ControladorInscripcion extends Controlador
 {
     public ?string $modelo = ColeccionInscripcion::class;
 
-    public function validarAdmin(): bool
-    {
-        if (!isset($_SESSION['usuario'])) {
-            return false;
-        }
-        return $_SESSION['usuario']['tipo_usuario'] === 'admin';
-    }
 
     public function inscribir()
     {
-        if (!isset($_SESSION['usuario'])) {
-            $this->redireccionarConError('/login', '⚠️ Debes iniciar sesión para inscribirte');
-            return;
-        }
+        $this->validarSesion();
 
         $usuarioId = $_SESSION['usuario']['id'];
-        $cursoId = $_POST['curso_id'] ?? null;
+        $cursoId = $this->request->id('curso_id');
 
-        if (!$cursoId) {
-            $this->redireccionarAtrasConError('⚠️ Curso no especificado');
-            return;
+        if (!$this->modeloInstancia->existeCurso($cursoId)) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
         }
-        
-        
+
         if ($this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {
             $this->redireccionarAtrasConError('⚠️ Ya estás inscripto en este curso');
             return;
@@ -58,23 +46,15 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
-        $idCurso = $_GET['curso'] ?? null;
-        if (!$idCurso) {
-            $this->redireccionarAtrasConError('ID de curso no especificado');
-            return;
-        }
-
-        // Verificar si el curso existe
-        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
-        if (!$curso) {
+        $idCurso = $this->request->id('curso');
+        if (!$this->modeloInstancia->existeCurso($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 
         $total = $this->modeloInstancia->contarInscriptosPorCurso($idCurso);
 
-        $titulo = "Inscriptos en el curso";
-        require $this->viewsDir . 'inscriptos-total.view.php';
+        $this->renderTwig('inscriptos-total.twig', compact('idCurso', 'total'));
     }
 
     // Lista con los inscriptos al curso
@@ -85,22 +65,13 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
-        $idCurso = $_GET['id'] ?? null;
-        if (!$idCurso) {
-            $this->redireccionarAtrasConError('ID de curso no especificado');
-            return;
-        }
-
-        // Verificar si el curso existe
-        $curso = current($this->modeloInstancia->queryBuilder->select('cursos', ['id' => $idCurso]));
-        if (!$curso) {
+        $idCurso = $this->request->id('id');
+        if (!$this->modeloInstancia->existeCurso($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 
         $inscriptos = $this->modeloInstancia->obtenerNombreInscriptosPorCurso($idCurso);
-        $titulo = "Listado de inscriptos";
-        require $this->viewsDir . 'inscriptos-lista.view.php';
+        $this->renderTwig('inscriptos-lista.twig', compact('idCurso', 'inscriptos'));
     }
 }
-

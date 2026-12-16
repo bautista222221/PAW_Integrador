@@ -8,57 +8,63 @@ class ControladorPagina extends Controlador
 {
     public function index()
     {
-        $titulo = "PAD - Inicio";
-        require $this->viewsDir . 'index.view.php';
+        $this->renderTwig('index.twig');
     }
 
     public function faq()
     {
-        $titulo = "PAD - FAQ";
-        require $this->viewsDir . 'faq.view.php';
+        $this->renderTwig('faq.twig');
     }
 
     public function soporte()
     {
-        $titulo = "PAD - Soporte Técnico";
-        $enviado = isset($_GET['enviado']) && $_GET['enviado'] == 1;
-        require $this->viewsDir . 'soporte.view.php';
+        $enviado = $this->request->get('enviado') === '1';
+        $this->renderTwig('soporte.twig', compact('enviado'));
     }
 
     public function procesarSoporte()
     {
-        global $log, $request;
-        
-        $nombre = $request->get('nombre');
-        $email = $request->get('email');
-        $asunto = $request->get('asunto');
-        $mensaje = $request->get('mensaje');
+        // Validaciones básicas de los campos del formulario
+        $nombre = $this->unaLinea($this->request->texto('nombre'));
+        $email = $this->unaLinea($this->request->texto('email'));
+        $asunto = $this->unaLinea($this->request->texto('asunto'));
+        $mensaje = $this->request->texto('mensaje');
 
-        // 1. Registrar en el archivo de log general de la app usando Monolog
-        if ($log) {
-            $log->info("Ticket de soporte recibido", [
-                'nombre' => $nombre,
-                'email' => $email,
-                'asunto' => $asunto,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida'
-            ]);
+        if ($nombre === '' || $asunto === '' || $mensaje === '') {
+            $this->redireccionarConError('/soporte', '⚠️ Completá todos los campos.');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->redireccionarConError('/soporte', '⚠️ El correo electrónico no es válido.');
+        }
+        if (mb_strlen($nombre) > 100 || mb_strlen($asunto) > 150 || mb_strlen($mensaje) > 2000) {
+            $this->redireccionarConError('/soporte', '⚠️ El mensaje es demasiado largo.');
         }
 
-        // 2. Guardar el ticket en un archivo dedicado y legible
+        $this->logger->info("Ticket de soporte recibido", [
+            'nombre' => $nombre,
+            'email' => $email,
+            'asunto' => $asunto,
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida'
+        ]);
+
         $ticketFile = __DIR__ . '/../../../log/soporte_tickets.log';
         $fecha = date('Y-m-d H:i:s');
-        
+
         $ticketData = "==================================================\n";
         $ticketData .= "FECHA: {$fecha}\n";
         $ticketData .= "NOMBRE: {$nombre}\n";
         $ticketData .= "EMAIL: {$email}\n";
         $ticketData .= "ASUNTO: {$asunto}\n";
-        $ticketData .= "MENSAJE:\n{$mensaje}\n";
+        $ticketData .= "MENSAJE:\n" . str_replace('=====', '', $mensaje) . "\n";
         $ticketData .= "==================================================\n\n";
 
-        file_put_contents($ticketFile, $ticketData, FILE_APPEND);
+        file_put_contents($ticketFile, $ticketData, FILE_APPEND | LOCK_EX);
 
-        header("Location: /soporte?enviado=1");
-        exit;
+        $this->redireccionar('/soporte?enviado=1');
+    }
+
+    private function unaLinea($valor): string
+    {
+        return trim(str_replace(["\r", "\n"], ' ', (string) $valor));
     }
 }

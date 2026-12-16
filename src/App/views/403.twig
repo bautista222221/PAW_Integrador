@@ -1,0 +1,16 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}Error 403 - Acceso denegado{% endblock %}
+
+{% block content %}
+    <main class="error-container">
+        <section class="error-box">
+            <h1 class="error-titulo">No pudimos procesar el pedido</h1>
+            <p class="error-descripcion">
+                El formulario venció o el archivo es demasiado grande.<br>
+                Volvé atrás, recargá la página e intentá de nuevo.
+            </p>
+            <a href="/" class="boton-volver">Volver al inicio</a>
+        </section>
+    </main>
+{% endblock %}

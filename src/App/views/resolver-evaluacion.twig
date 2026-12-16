@@ -1,0 +1,60 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}Resolver Evaluación{% endblock %}
+
+{% block content %}
+    <main>
+        <form class="form-evalucion" action="/resolver-evaluacion" method="POST">
+            {% include 'parts/_csrf.twig' %}
+            <input type="hidden" name="id_curso" value="{{ idCurso }}">
+
+            {% for pregunta in evaluacion.preguntas %}
+                {% set indicePregunta = loop.index0 %}
+                <fieldset class="mb-4">
+                    <legend>
+                        <strong>Pregunta {{ loop.index }} ({{ pregunta.tipo|slice(0, 1)|upper ~ pregunta.tipo|slice(1) }}):</strong>
+                        {{ pregunta.enunciado }}
+                    </legend>
+
+                    {% if pregunta.tipo == 'multiple-choice' %}
+                        {% for opcion in pregunta.opciones %}
+                            <label>
+                                <input type="radio" name="respuestas[{{ indicePregunta }}]" value="{{ opcion.id }}" required>
+                                {{ opcion.texto }}
+                            </label><br>
+                        {% endfor %}
+                    {% elseif pregunta.tipo == 'completar' %}
+                        <p>
+                            {% for parte in pregunta.enunciadoPartes %}
+                                {{ parte }}{% if not loop.last %}<input type="text" name="respuestas[{{ indicePregunta }}]" placeholder="Tu respuesta" class="form-control d-inline-block" style="display:inline-block; width:auto; max-width:200px; margin:0 0.5rem;" required>{% endif %}
+                            {% endfor %}
+                        </p>
+                    {% elseif pregunta.tipo == 'ordenar' %}
+                        <div class="ordenar-container">
+                            <p class="ordenar-instruccion"><i class="fa-solid fa-arrows-up-down"></i> Arrastrá los elementos para ordenarlos de arriba hacia abajo (el de más arriba es la posición 1):</p>
+                            <ul class="sortable-list">
+                                {% for opcion in pregunta.opciones %}
+                                    <li class="sortable-item" draggable="true" data-id="{{ opcion.id }}">
+                                        <div class="item-handle">
+                                            <i class="fa-solid fa-grip-lines"></i>
+                                        </div>
+                                        <span class="item-text">{{ opcion.texto }}</span>
+                                        <input type="hidden" name="respuestas[{{ indicePregunta }}][{{ opcion.id }}]" class="input-orden" value="{{ loop.index }}">
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </fieldset>
+            {% endfor %}
+
+            <section>
+                <button class="btn-enviar-resp" type="submit">Enviar respuestas</button>
+            </section>
+        </form>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/js/components/resolverEvaluacion.js" defer></script>
+{% endblock %}

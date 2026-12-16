@@ -19,9 +19,9 @@ class IAService
     {
         $this->config = $config;
         $this->provider = $config->get('IA_PROVIDER') ?? 'gemini';
-        $this->model = $config->get('IA_MODEL') ?? 'gemini-1.5-flash';
+        $this->model = $config->get('IA_MODEL') ?? 'gemini-3.5-flash-lite';
         $this->apiKey = $config->get('IA_KEY') ?? null;
-        $this->debug = (bool)($config->get('IA_DEBUG') ?? true);
+        $this->debug = filter_var($config->get('IA_DEBUG') ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -103,7 +103,7 @@ class IAService
     private function llamarGemini(string $prompt): ?array
     {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent?key={$this->apiKey}";
-        
+
         $payload = [
             "contents" => [
                 [
@@ -219,7 +219,7 @@ class IAService
         if ($this->debug && $this->logger) {
             // Ocultamos la API Key en el log por seguridad
             $safeUrl = preg_replace('/key=[^&]+/', 'key=OCULTADA_KEY', $url);
-            $safeHeaders = array_map(function($h) {
+            $safeHeaders = array_map(function ($h) {
                 if (stripos($h, 'Authorization:') === 0) return 'Authorization: Bearer OCULTADA_KEY';
                 return $h;
             }, $headers);

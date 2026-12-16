@@ -144,7 +144,7 @@ La Plataforma de Aprendizaje Dinámico (PAD) permite a los usuarios:
 
 ### Requisitos
 
-- PHP instalado en el sistema 
+- PHP instalado en el sistema con la extensión `fileinfo` habilitada (necesaria para validar imágenes y archivos subidos)
 - Composer instalado globalmente
 - Editor de texto recomendado: VS Code
 - Git (opcional)

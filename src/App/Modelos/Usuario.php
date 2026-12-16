@@ -35,12 +35,15 @@ class Usuario extends Modelo
         if (strlen($nombre) > 50) {
             throw new InvalidValueFormatException("El nombre no puede tener más de 50 caracteres.");
         }
+        if (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/u', $nombre)) {
+            throw new InvalidValueFormatException("El nombre solo puede tener letras y espacios.");
+        }
         $this->campos['nombre'] = $nombre;
     }
 
     public function setCorreo(string $email)
     {
-        $email = trim($email);
+        $email = mb_strtolower(trim($email));
         if (strlen($email) > 100) {
             throw new InvalidValueFormatException("El email no puede tener más de 100 caracteres.");
         }
@@ -55,8 +58,8 @@ class Usuario extends Modelo
         if (strlen($password) < 8) {
             throw new InvalidValueFormatException("La contraseña debe tener al menos 8 caracteres.");
         }
-        if (strlen($password) > 255) {
-            throw new InvalidValueFormatException("La contraseña no puede tener más de 255 caracteres.");
+        if (strlen($password) > 72) {
+            throw new InvalidValueFormatException("La contraseña no puede tener más de 72 caracteres.");
         }
         $this->campos['password'] = $password;
     }

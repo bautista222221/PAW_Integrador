@@ -5,66 +5,70 @@ namespace PAW\src\Core;
 use PAW\src\Core\Modelo;
 use PAW\src\Core\Database\QueryBuilder;
 use Monolog\Logger;
+use PDO;
+use Twig\Environment;
 
-class Controlador{
-    public string $viewsDir;
-
+class Controlador
+{
     protected Config $config;
     protected Logger $logger;
-    public array $menu;
+    protected PDO $conexion;
+    protected Request $request;
+    protected Environment $twig;
 
     public ?string $modelo = null;
     protected ?Modelo $modeloInstancia = null;
 
-    public function __construct(Config $config, Logger $logger)
+    // Las dependencias llegan desde el Router, en lugar de leerlas con "global"
+    public function __construct(Config $config, Logger $logger, PDO $conexion, Request $request, Environment $twig)
     {
-        global $connection;
         $this->config = $config;
         $this->logger = $logger;
-        $this->viewsDir = __DIR__ . "/../App/views/";
-        $this->menu = [
-            [
-                "href" => "/",
-                "name" => "Inicio"
-            ],
-            [
-                "href" => "/cursos",
-                "name" => "Cursos"
-            ],
-            [
-                "href" => "/login",
-                "name" => "Iniciar Sesion"
-            ],
-            [
-                "href" => "/register",
-                "name" => "Registrarse"
-            ],
-            [
-                "href" => "/user-profile",
-                "name" => "Perfil de Usuario"
-            ]
-        ];
-        if(!is_null($this->modelo)){
-            $qb = new QueryBuilder($connection);
-            $model = new $this->modelo;
-            $model->setQueryBuilder($qb);
-            $this->setModelo($model);
+        $this->conexion = $conexion;
+        $this->request = $request;
+        $this->twig = $twig;
+
+        if (!is_null($this->modelo)) {
+            $this->modeloInstancia = $this->crearModelo($this->modelo);
         }
     }
-    public function setModelo(Modelo $modelo){
-        $this->modeloInstancia = $modelo;
-        
+
+    protected function renderTwig(string $template, array $context = []): void
+    {
+        $context['flashMessages'] = [
+            'success' => $this->getFlash('success'),
+            'danger' => $this->getFlash('error'),
+        ];
+
+        echo $this->twig->render($template, $context);
+    }
+
+    // Crea cualquier modelo conectado a la misma base de datos
+    protected function crearModelo(string $clase): Modelo
+    {
+        $modelo = new $clase;
+        $modelo->setQueryBuilder(new QueryBuilder($this->conexion));
+        return $modelo;
+    }
+
+    // ---------- Control de acceso (antes estaba repetido en cada controlador) ----------
+
+    protected function validarAdmin(): bool
+    {
+        return ($_SESSION['usuario']['tipo_usuario'] ?? null) === 'admin';
+    }
+
+    protected function validarSesion(): void
+    {
+        if (!isset($_SESSION['usuario'])) {
+            $this->redireccionarConError('/login', '⚠️ Debés iniciar sesión para continuar.');
+        }
     }
 
     public function redireccionar(string $url)
     {
-        if (!headers_sent()) {
-            header("Location: " . $url);
-            exit;
-        } else {
-            echo "<script>window.location.href = '" . $url . "';</script>";
-            exit;
-        }
+        header("Location: " . $url);
+        exit;
     }
 
     // Guardar un mensaje temporal en la sesión ( Flash Messages )
@@ -98,16 +102,27 @@ class Controlador{
         $this->redireccionar($destino);
     }
 
-    // Redireccionar a la página anterior con un mensaje de error (post-back fallido)
+    // Vuelve a la página anterior mostrando un mensaje de error
     protected function redireccionarAtrasConError(string $mensaje)
     {
-        $origen = $_SERVER['HTTP_REFERER'] ?? '';
-        $destino = '/';
+        $this->redireccionarConError($this->paginaAnterior(), $mensaje);
+    }
 
-        if(!empty($origen)){
-            $url = parse_url($origen);
+    // Devuelve la ruta de la página anterior, solo si pertenece a nuestro sitio
+    private function paginaAnterior(): string
+    {
+        $url = parse_url($_SERVER['HTTP_REFERER'] ?? '') ?: [];
+
+        $origen = $url['host'] ?? '';
+        if (isset($url['port'])) {
+            $origen .= ':' . $url['port'];
         }
 
-        $this->redireccionarConError($referer, $mensaje);
+        if ($origen !== $_SERVER['HTTP_HOST']) {
+            return '/';
+        }
+
+        $ruta = '/' . ltrim($url['path'] ?? '', '/');
+        return isset($url['query']) ? $ruta . '?' . $url['query'] : $ruta;
     }
 }

@@ -8,8 +8,21 @@ use Monolog\Logger;
 use Monolog\Handler\StreamHandler;
 use PAW\src\Core\Config;
 use PAW\src\Core\Request;
+use PAW\src\Core\Security\Sesion;
+use PAW\src\Core\Security\Headers;
+use PAW\src\Core\Security\CSRF;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 $config = new Config;
+$produccion = $config->get('APP_ENV') !== 'development';
+
+$loader = new FilesystemLoader([__DIR__ . "/App/views"]);
+$twig = new Environment($loader, [
+    'cache' => false,
+    'debug' => !$produccion,
+    'autoescape' => 'html',
+]);
 
 $log = new Logger('Paw-Integrador');
 $handler = new StreamHandler($config->get('LOG_PATH'));
@@ -21,12 +34,35 @@ $connectionBuilder->setLogger($log);
 $connection = $connectionBuilder->make($config);
 
 $whoops = new \Whoops\Run;
-$whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
+
+if (!$produccion) {
+    // En desarrollo: detalle completo del error
+    $whoops->pushHandler(new \Whoops\Handler\PrettyPageHandler);
+} else {
+    // En producción: se registra en el log y el usuario ve una página genérica
+    $whoops->pushHandler(function ($error) use ($log, $twig) {
+        $log->error($error->getMessage(), [
+            'archivo' => $error->getFile(),
+            'linea' => $error->getLine(),
+        ]);
+        http_response_code(500);
+        echo $twig->render('500.twig');
+        return \Whoops\Handler\Handler::QUIT;
+    });
+}
+
 $whoops->register();
+
+Headers::enviar($produccion);
+Sesion::iniciar($produccion);
+
+$twig->addGlobal('usuarioActual', $_SESSION['usuario'] ?? null);
+$twig->addGlobal('csrfToken', CSRF::token());
 
 $request = new Request;
 
-$router = new Router([$config, $log]);
+
+$router = new Router([$config, $log, $connection, $request, $twig]);
 $router->setLogger($log);
 $router->get("/", "ControladorPagina@index");
 $router->get('/faq', 'ControladorPagina@faq');
@@ -52,7 +88,7 @@ $router->post("/register", "ControladorUsuarios@procesarRegistro");
 $router->get("/recuperar-contrasenia", "ControladorUsuarios@recuperarContrasenia");
 $router->post("/recuperar-contrasenia", "ControladorUsuarios@procesarRecuperarContrasenia");
 $router->get("/user-profile", "ControladorUsuarios@userProfile");
-$router->get("/logout", "ControladorUsuarios@logout");
+$router->post("/logout", "ControladorUsuarios@logout");
 $router->post("/modelo-ia", "ControladorCursos@modeloIA");
 $router->get('/cantidad-inscriptos', 'ControladorInscripcion@cantidadInscriptos');
 $router->get('/listar-inscriptos', 'ControladorInscripcion@listarInscriptos');

@@ -1,17 +1,20 @@
 <?php
 
 namespace PAW\src\App\Controlador;
+
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionCursos;
-use PAW\src\Core\Services\CloudinaryService;
+use PAW\src\Core\Services\GestorArchivos;
+use PAW\src\Core\Exceptions\ArchivoInvalidoException;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ControladorCursos extends Controlador
 {
     public ?string $modelo = ColeccionCursos::class;
 
+    // ---------- Listado de cursos ----------
     public function cursos()
     {
-        $titulo = "PAD - Cursos";
         $cursos = $this->modeloInstancia->getAll();
         $permiso = $this->validarAdmin();
 
@@ -21,79 +24,47 @@ class ControladorCursos extends Controlador
             $cursosActivos = $this->modeloInstancia->getCursosActivosUsuario($usuarioId);
         }
 
-        require $this->viewsDir . 'cursos.view.php';
+        $this->renderTwig('cursos.twig', compact('cursos', 'permiso', 'cursosActivos'));
     }
 
-    public function validarSesion()
-    {
-        if (!isset($_SESSION['usuario'])) {
-            $this->redireccionar("/login");
-            exit;
-        }
-    }
-
-    public function validarAdmin(): bool
-    {
-        if (!isset($_SESSION['usuario'])) {
-            return false;
-        }
-
-        $tipo_usuario = $_SESSION['usuario']['tipo_usuario'] ?? null;
-
-        return $tipo_usuario === 'admin';
-    }
-
-
+    // ---------- Ver curso ----------
     public function curso()
     {
         $this->validarSesion();
-        global $request;
-        $cursoId = $request->get('id');
-        $usuarioId = $_SESSION["usuario"]["id"];
-        
-        // Cargar todo en la menor cantidad de queries posible (4 en vez de 7+)
-        $data = $this->modeloInstancia->getCursoCompleto((int)$cursoId, (int)$usuarioId);
-        
-        $cursoData = $data['curso'];
-        if (!$cursoData) {
-            $this->redireccionar("/cursos");
-            exit;
+        $cursoId = $this->request->id('id');
+        $usuarioId = (int) $_SESSION["usuario"]["id"];
+
+        $data = $this->modeloInstancia->getCursoCompleto($cursoId, $usuarioId);
+        if (!$data) {
+            $this->redireccionarConError("/cursos", "⚠️ El curso solicitado no existe");
         }
-        
-        // Construir objeto Curso a partir de los datos ya cargados
-        $curso = new \PAW\src\App\Modelos\Curso();
-        $curso->setQueryBuilder($this->modeloInstancia->queryBuilder);
-        $curso->set($cursoData);
-        
+
+        $curso = $data['curso'];
         $temas = $data['temas'];
         $modulos = $data['modulos'];
-        $recomendaciones = $curso->campos['recomendaciones'] ?? [];
-        $inscripto = (bool)$cursoData['inscripto'];
-        $tieneEvaluacion = (bool)$cursoData['tiene_evaluacion'];
         $comentarios = $data['comentarios'];
+        $inscripto = $data['inscripto'];
+        $tieneEvaluacion = $data['tieneEvaluacion'];
+        $recomendaciones = $curso->campos['recomendaciones'] ?? [];
         $permiso = $this->validarAdmin();
-        
-        // Crear progresos solo para módulos que no los tienen (progreso_id = null)
-        foreach ($modulos as &$modulo) {
-            if (empty($modulo['progreso_id'])) {
-                $this->modeloInstancia->crearProgreso($usuarioId, $cursoId, $modulo['id']);
-                $modulo["completado"] = false;
-            } else {
-                $modulo["completado"] = (bool) $modulo["completado"];
-            }
-        }
-        unset($modulo);
-        
-        $evaluacionData = $tieneEvaluacion ? [true] : [];
-        $titulo = htmlspecialchars($curso->campos['titulo'] ?? 'Curso no encontrado');
-        require $this->viewsDir . 'curso.view.php';
+
+        $this->renderTwig('curso.twig', compact(
+            'curso',
+            'temas',
+            'modulos',
+            'comentarios',
+            'inscripto',
+            'tieneEvaluacion',
+            'recomendaciones',
+            'permiso'
+        ));
     }
 
+    // ---------- Ver unidad ----------
     public function verUnidad()
     {
         $this->validarSesion();
-        global $request;
-        $moduloId = $request->get("modulo");
+        $moduloId = $this->request->id('modulo');
         $modulo = $this->modeloInstancia->getModulo($moduloId);
 
         if (!$modulo) {
@@ -114,10 +85,10 @@ class ControladorCursos extends Controlador
         $recursoTipo = $modulo["tipo"];
         $recursoUrl = $modulo["url"];
         $this->modeloInstancia->marcarCompletado($moduloId, $cursoId, $usuarioId);
-        
+
         // Obtener y ordenar todos los módulos del curso por su campo orden
         $modulos = $this->modeloInstancia->getModulosCurso($cursoId);
-        usort($modulos, function($a, $b) {
+        usort($modulos, function ($a, $b) {
             return (int)($a['orden'] ?? 0) <=> (int)($b['orden'] ?? 0);
         });
 
@@ -139,8 +110,18 @@ class ControladorCursos extends Controlador
         $curso = $this->modeloInstancia->get($cursoId);
         $cursoTitulo = $curso->campos['titulo'] ?? 'Curso';
 
-        $titulo = "PAD - " . ($modulo["titulo"] ?? "Unidad");
-        require $this->viewsDir . 'ver-unidad.view.php';
+        $this->renderTwig('ver-unidad.twig', compact(
+            'cursoId',
+            'cursoTitulo',
+            'ordenActual',
+            'totalModulos',
+            'modulos',
+            'modulo',
+            'recursoTipo',
+            'recursoUrl',
+            'moduloAnterior',
+            'moduloSiguiente'
+        ));
     }
 
     public function agregarCurso()
@@ -149,121 +130,30 @@ class ControladorCursos extends Controlador
             $this->redireccionar("/login");
             exit;
         }
-        $titulo = "PAD - Agregar Curso";
-        require $this->viewsDir . 'agregar-curso.view.php';
+        $temas = [];
+        $modulos = [];
+        $this->renderTwig('agregar-curso.twig', compact('temas', 'modulos'));
     }
     public function procesarAgregarCurso()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && $_SERVER['CONTENT_LENGTH'] > 0) {
-            $this->redireccionarAtrasConError('⚠️ El tamaño de los archivos subidos excede el límite máximo permitido por el servidor.');
-            return;
-        }
-
         if (!$this->validarAdmin()) {
             $this->redireccionar("/login");
-            exit;
         }
-        global $request;
-        $tituloCurso = $request->get("titulo");
-        $descripcionCurso = $request->get("descripcion");
-        $recomendaciones = $request->get("recomendaciones_json") ?? null;
-        $creado_por = $_SESSION["usuario"]["id"];
-        $nivel = $request->get("nivel");
-        $duracion = (int) $request->get("duracion");
-
-        // Imagen del curso
-        $rutaImagenCurso = null;
-        if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
-            if ($_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                $rutaImagenCurso = $this->procesarArchivoSubido($_FILES['imagen']);
-            } else {
-                $this->logger->error("Error PHP al subir imagen de portada: " . $_FILES['imagen']['error']);
-                $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
-                return;
-            }
+        if ($this->superaLimiteDelServidor()) {
+            $this->redireccionarAtrasConError('⚠️ Los archivos superan el tamaño máximo que acepta el servidor.');
         }
 
-        $datosCurso = [
-            'titulo' => $tituloCurso,
-            'descripcion' => $descripcionCurso,
-            'recomendaciones' => $recomendaciones,
-            'creado_por' => $creado_por,
-            'nivel' => $nivel,
-            'duracion' => $duracion,
-            'imagen' => $rutaImagenCurso
-        ];
+        $datosCurso = $this->leerDatosCurso();
+        $datosCurso['creado_por'] = $_SESSION['usuario']['id'];
+        $modulos = $this->leerModulos();
 
-        $cursoId = $this->modeloInstancia->crear($datosCurso);
-
-        if (!$cursoId) {
-            $this->redireccionarAtrasConError('⚠️ Error al crear el curso');
-            return;
-        }
-        $temas = $request->get("temario");
-        if(isset($temas)){
-            foreach ($temas as $orden => $temaTitulo) {
-                if(trim($temaTitulo) != ""){
-                    $temaDatos = [
-                        'curso_id' => $cursoId,
-                        'titulo' => $temaTitulo,
-                    ];
-
-                    if (!$this->modeloInstancia->guardarTema($temaDatos)) {
-                        $this->redireccionarAtrasConError('⚠️ Error al guardar un tema');
-                        return;
-                    }
-                }
-            }
+        try {
+            $datosCurso['imagen'] = $this->guardarArchivos($datosCurso, $modulos);
+            $this->modeloInstancia->crearCompleto($datosCurso, $this->temario(), $modulos);
+        } catch (InvalidValueFormatException | ArchivoInvalidoException $e) {
+            $this->redireccionarAtrasConError('⚠️ ' . $e->getMessage());
         }
 
-        $modulos = $request->get("modulos");
-        $archivosModulo = $_FILES['modulos'] ?? [];
-
-        $i = 0;
-        foreach ($modulos as $indice => $modulo) {
-            $contenidoTipo = null;
-            $contenidoUrl = null;
-
-            // Verificar si es un link
-            if (!empty($modulo['link'])) {
-                $contenidoTipo = 'link';
-                $contenidoUrl = $modulo['link'];
-            }
-            // Si no es link, verificar si se subió un archivo
-            elseif (!empty($archivosModulo['name'][$indice]['archivo'])) {
-                $errCode = $archivosModulo['error'][$indice]['archivo'];
-                if ($errCode === UPLOAD_ERR_OK) {
-                    $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
-                    if ($rutaSubida) {
-                        $contenidoTipo = 'archivo';
-                        $contenidoUrl = $rutaSubida;
-                    }
-                } else {
-                    $this->logger->error("Error PHP al subir archivo del módulo: " . $errCode);
-                    $this->redireccionarAtrasConError('⚠️ Error al subir el archivo del módulo #' . ($indice + 1) . '. Comprueba que no supere el tamaño permitido.');
-                    return;
-                }
-            }
-            if(is_null($contenidoUrl)){
-                $contenidoUrl = "";
-            }
-
-            $datosModulo = [
-                "curso_id" => $cursoId,
-                "titulo" => $modulo["titulo"],
-                "descripcion" => $modulo["descripcion"],
-                "tipo" => $this->detectarTipoRecurso($contenidoUrl),
-                "url" => $contenidoUrl,
-                "orden" => $i + 1
-            ];
-
-            if (!$this->modeloInstancia->guardarModulos($datosModulo)) {
-                $this->redireccionarAtrasConError('⚠️ Error al guardar un módulo');
-                return;
-            }
-
-            $i++;
-        }
         $this->redireccionarConExito('/cursos', '✅ Curso guardado exitosamente');
     }
 
@@ -274,8 +164,7 @@ class ControladorCursos extends Controlador
             exit;
         }
 
-        global $request;
-        $idCurso = $request->get('id');
+        $idCurso = $this->request->id('id');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -290,149 +179,122 @@ class ControladorCursos extends Controlador
         $temas = $this->modeloInstancia->getTemasCurso($idCurso);
         $modulos = $this->modeloInstancia->getModulosCurso($idCurso);
 
-        $titulo = "PAD - Editar Curso";
-        require $this->viewsDir . 'editar-curso.view.php';
+        $this->renderTwig('editar-curso.twig', compact('curso', 'temas', 'modulos'));
     }
 
     public function procesarEditarCurso()
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && $_SERVER['CONTENT_LENGTH'] > 0) {
-            $this->redireccionarAtrasConError('⚠️ El tamaño de los archivos subidos excede el límite máximo permitido por el servidor.');
-            return;
-        }
-
         if (!$this->validarAdmin()) {
             $this->redireccionar("/login");
-            exit;
+        }
+        if ($this->superaLimiteDelServidor()) {
+            $this->redireccionarAtrasConError('⚠️ Los archivos superan el tamaño máximo que acepta el servidor.');
         }
 
-        global $request;
-        $idCurso = $request->get('id_curso');
-        if (!$idCurso) {
-            $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
-            return;
-        }
-
+        $idCurso = $this->request->id('id_curso');
         $curso = $this->modeloInstancia->get($idCurso);
-        if (!$curso || is_null($curso->campos['id'])) {
+        if (is_null($curso->campos['id'])) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
-            return;
         }
 
-        $tituloCurso = $request->get("titulo");
-        $descripcionCurso = $request->get("descripcion");
-        $recomendaciones = $request->get("recomendaciones_json") ?? null;
-        $nivel = $request->get("nivel");
-        $duracion = (int) $request->get("duracion");
+        $datosCurso = $this->leerDatosCurso();
+        $datosCurso['imagen'] = $curso->campos['imagen']; // se conserva si no se sube otra
+        $modulos = $this->leerModulos();
 
-        // Imagen del curso (preservar anterior si no se sube una nueva)
-        $rutaImagenCurso = $curso->campos['imagen'];
-        if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
-            if ($_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                $rutaSubidaImagen = $this->procesarArchivoSubido($_FILES['imagen']);
-                if ($rutaSubidaImagen) {
-                    $rutaImagenCurso = $rutaSubidaImagen;
-                }
-            } else {
-                $this->logger->error("Error PHP al editar imagen de portada: " . $_FILES['imagen']['error']);
-                $this->redireccionarAtrasConError('⚠️ Error al subir la imagen del curso (Código: ' . $_FILES['imagen']['error'] . '). Comprueba el tamaño del archivo.');
-                return;
-            }
-        }
-
-        $datosCurso = [
-            'titulo' => $tituloCurso,
-            'descripcion' => $descripcionCurso,
-            'recomendaciones' => $recomendaciones,
-            'nivel' => $nivel,
-            'duracion' => $duracion,
-            'imagen' => $rutaImagenCurso
-        ];
-
-        $this->modeloInstancia->actualizarCurso($idCurso, $datosCurso);
-
-        // 1. Re-guardar Temario (borrar antiguos e insertar nuevos)
-        $this->modeloInstancia->eliminarTemasCurso($idCurso);
-        $temas = $request->get("temario") ?? [];
-        foreach ($temas as $orden => $temaTitulo) {
-            $temaDatos = [
-                'curso_id' => $idCurso,
-                'titulo' => $temaTitulo,
-            ];
-            $this->modeloInstancia->guardarTema($temaDatos);
-        }
-
-        // 2. Guardar/Actualizar Módulos
-        $modulosForm = $request->get("modulos") ?? [];
-        $archivosModulo = $_FILES['modulos'] ?? [];
-
-        // Obtener los IDs de los módulos que se mantendrán para eliminar el resto
-        $idsPreservados = [];
-        foreach ($modulosForm as $mod) {
-            if (!empty($mod['id'])) {
-                $idsPreservados[] = (int)$mod['id'];
-            }
-        }
-
-        // Eliminar módulos removidos en la vista (y su progreso)
-        $this->modeloInstancia->eliminarModulosCursoExcepto($idCurso, $idsPreservados);
-
-        $i = 0;
-        foreach ($modulosForm as $indice => $modulo) {
-            $contenidoUrl = null;
-
-            // Link al contenido
-            if (!empty($modulo['link'])) {
-                $contenidoUrl = $modulo['link'];
-            }
-            // Archivo subido
-            elseif (!empty($archivosModulo['name'][$indice]['archivo'])) {
-                $errCode = $archivosModulo['error'][$indice]['archivo'];
-                if ($errCode === UPLOAD_ERR_OK) {
-                    $rutaSubida = $this->procesarArchivoSubido($archivosModulo, $indice);
-                    if ($rutaSubida) {
-                        $contenidoUrl = $rutaSubida;
-                    }
-                } else {
-                    $this->logger->error("Error PHP al subir archivo del módulo: " . $errCode);
-                    $this->redireccionarAtrasConError('⚠️ Error al subir el archivo del módulo #' . ($indice + 1) . '. Comprueba que no supere el tamaño permitido.');
-                    return;
-                }
-            }
-
-            // Si no se especificó un nuevo archivo/link, usar la url existente
-            if (is_null($contenidoUrl)) {
-                $contenidoUrl = $modulo['url_existente'] ?? "";
-            }
-
-            $datosModulo = [
-                "curso_id" => $idCurso,
-                "titulo" => $modulo["titulo"],
-                "descripcion" => $modulo["descripcion"],
-                "tipo" => $this->detectarTipoRecurso($contenidoUrl),
-                "url" => $contenidoUrl,
-                "orden" => $i + 1
-            ];
-
-            if (!empty($modulo['id'])) {
-                // Actualizar módulo existente
-                $this->modeloInstancia->actualizarModulo((int)$modulo['id'], $datosModulo);
-            } else {
-                // Crear nuevo módulo
-                $this->modeloInstancia->guardarModulos($datosModulo);
-            }
-
-            $i++;
+        try {
+            $datosCurso['imagen'] = $this->guardarArchivos($datosCurso, $modulos);
+            $this->modeloInstancia->actualizarCompleto($idCurso, $datosCurso, $this->temario(), $modulos);
+        } catch (InvalidValueFormatException | ArchivoInvalidoException $e) {
+            $this->redireccionarAtrasConError('⚠️ ' . $e->getMessage());
         }
 
         $this->redireccionarConExito("/curso?id={$idCurso}", '✅ Curso editado exitosamente');
     }
 
+    // ---------- Lectura del formulario de cursos ----------
+
+    // Si el POST supera post_max_size, PHP descarta todos los datos
+    private function superaLimiteDelServidor(): bool
+    {
+        return empty($_POST) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+    }
+
+    private function leerDatosCurso(): array
+    {
+        return [
+            'titulo' => $this->request->texto('titulo'),
+            'descripcion' => $this->request->texto('descripcion'),
+            'recomendaciones' => $this->request->texto('recomendaciones_json') ?: null,
+            'nivel' => mb_strtolower($this->request->texto('nivel')),
+            'duracion' => $this->request->id('duracion'),
+            'imagen' => null,
+        ];
+    }
+
+    private function temario(): array
+    {
+        $temas = $this->request->get('temario');
+        return is_array($temas) ? array_values(array_filter($temas, 'is_string')) : [];
+    }
+
+    // Cada módulo tiene un link, un archivo nuevo o el archivo que ya tenía (al editar)
+    private function leerModulos(): array
+    {
+        $modulosForm = $this->request->get('modulos');
+        $modulos = [];
+
+        foreach (is_array($modulosForm) ? $modulosForm : [] as $indice => $modulo) {
+            if (!is_array($modulo)) {
+                continue; // un módulo mal armado (a mano) se ignora
+            }
+            $texto = fn($clave) => is_string($modulo[$clave] ?? null) ? trim($modulo[$clave]) : '';
+            $link = $texto('link');
+
+            $modulos[] = [
+                'id' => ctype_digit($texto('id')) ? (int) $texto('id') : null,
+                'titulo' => $texto('titulo'),
+                'descripcion' => $texto('descripcion'),
+                'url' => $link !== '' ? $link : $texto('url_existente'),
+                // El link tiene prioridad: si hay link, se ignora el archivo
+                'archivo' => $link === '' ? GestorArchivos::archivoDeModulo($_FILES['modulos'] ?? [], $indice) : null,
+            ];
+        }
+        return $modulos;
+    }
+
+    // Si hay un archivo nuevo, se guarda y se devuelve su URL; si no, se devuelve la URL existente (al editar)
+    private function guardarArchivos(array $datosCurso, array &$modulos): ?string
+    {
+        $this->modeloInstancia->validar($datosCurso, $modulos);
+
+        $gestor = new GestorArchivos($this->config, $this->logger);
+        $imagen = $_FILES['imagen'] ?? null;
+        $hayImagen = $imagen && $imagen['error'] !== UPLOAD_ERR_NO_FILE;
+
+        if ($hayImagen) {
+            $gestor->validar($imagen, soloImagenes: true);
+        }
+        foreach ($modulos as $modulo) {
+            if ($modulo['archivo']) {
+                $gestor->validar($modulo['archivo']);
+            }
+        }
+
+        foreach ($modulos as &$modulo) {
+            if ($modulo['archivo']) {
+                $modulo['url'] = $gestor->guardar($modulo['archivo']);
+            }
+        }
+        unset($modulo);
+
+        return $hayImagen ? $gestor->guardar($imagen) : $datosCurso['imagen'];
+    }
+
     public function modeloIA()
-    {   
+    {
         header("Content-Type: application/json");
 
-        if(!$this->validarAdmin()){
+        if (!$this->validarAdmin()) {
             http_response_code(403);
             echo json_encode([
                 'error' => 'No tienes acceso a este recurso',
@@ -452,18 +314,14 @@ class ControladorCursos extends Controlador
             return;
         }
 
-        global $config, $log;
-
         // Instanciar el servicio desacoplado de IA
-        $iaService = new \PAW\src\Core\Services\IAService($config);
-        if (isset($log)) {
-            $iaService->setLogger($log);
-        }
+        $iaService = new \PAW\src\Core\Services\IAService($this->config);
+        $iaService->setLogger($this->logger);
 
         // Obtener recomendaciones
         $resultado = $iaService->obtenerRecomendaciones($titulo, $descripcion, $temario);
 
-        $recomendaciones = array_filter($resultado["recomendaciones"] ?? [], function($rec) {
+        $recomendaciones = array_filter($resultado["recomendaciones"] ?? [], function ($rec) {
             return isset($rec["tipo"]) && isset($rec["titulo"]);
         });
 
@@ -473,54 +331,24 @@ class ControladorCursos extends Controlador
         ]);
     }
 
-    public function detectarTipoRecurso(string $rutaOUrl): string
-    {
-        if (empty($rutaOUrl)) {
-            return 'vacio';
-        }
-
-        // 1) YouTube
-        if (strpos($rutaOUrl, 'youtube.com/watch?v=') !== false || strpos($rutaOUrl, 'youtu.be/') !== false) {
-            return 'youtube';
-        }
-
-        // 2) URL externa
-        if (filter_var($rutaOUrl, FILTER_VALIDATE_URL)) {
-            $ext = strtolower(pathinfo(parse_url($rutaOUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
-
-            if ($ext === 'pdf')
-                return 'pdf';
-            if (in_array($ext, ['mp3', 'wav', 'ogg']))
-                return 'audio';
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp']))
-                return 'imagen';
-
-            return 'url'; // URL externa genérica
-        }
-
-        // 3) Ruta interna (archivo subido al servidor)
-        $ext = strtolower(pathinfo($rutaOUrl, PATHINFO_EXTENSION));
-
-        if ($ext === 'pdf')
-            return 'pdf';
-        if (in_array($ext, ['mp3', 'wav', 'ogg']))
-            return 'audio';
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp']))
-            return 'imagen';
-
-        return 'archivo'; // Otro tipo de archivo (ej: zip, docx...)
-    }
-
+    // ---------- Comentarios ----------
     public function agregarComentario()
     {
         $this->validarSesion();
-        global $request;
-        
-        $cursoId = $request->get("curso_id");
-        $contenido = trim($request->get("contenido"));
+
+        $cursoId = $this->request->id('curso_id');
+        $contenido = $this->request->texto("contenido");
         $usuarioId = $_SESSION["usuario"]["id"];
-        
+
+        if (mb_strlen($contenido) > 1000) {
+            $this->redireccionarAtrasConError('⚠️ El comentario puede tener hasta 1000 caracteres.');
+        }
+
         if (!empty($contenido)) {
+            if (!$this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {
+                $this->redireccionarAtrasConError('⚠️ Debés inscribirte en el curso para comentar.');
+                return;
+            }
             $datosComentario = [
                 "curso_id" => $cursoId,
                 "usuario_id" => $usuarioId,
@@ -528,45 +356,7 @@ class ControladorCursos extends Controlador
             ];
             $this->modeloInstancia->guardarComentario($datosComentario);
         }
-        
+
         $this->redireccionar("/curso?id=" . urlencode($cursoId));
-    }
-
-    private function procesarArchivoSubido(array $files, $key = null): ?string
-    {
-        $name = $key !== null ? ($files['name'][$key]['archivo'] ?? null) : ($files['name'] ?? null);
-        $tmpName = $key !== null ? ($files['tmp_name'][$key]['archivo'] ?? null) : ($files['tmp_name'] ?? null);
-        $error = $key !== null ? ($files['error'][$key]['archivo'] ?? null) : ($files['error'] ?? null);
-
-        if (!$name || $error !== 0) {
-            return null;
-        }
-
-        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-
-        // Lista negra de extensiones prohibidas para evitar vulnerabilidad de Ejecución Remota de Código (RCE)
-        $extensionesProhibidas = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'sh', 'exe', 'cgi', 'pl', 'jsp', 'asp', 'aspx', 'fcgi'];
-        if (in_array($ext, $extensionesProhibidas)) {
-            $ext = 'txt'; // Desarmar el script convirtiéndolo en texto plano inocuo
-            $name = pathinfo($name, PATHINFO_FILENAME) . '.txt';
-        }
-
-        $cloudinary = new CloudinaryService($this->config, $this->logger);
-        $urlNube = $cloudinary->subirArchivo($tmpName, $name);
-        
-        if ($urlNube) {
-            return $urlNube; // Retorna la URL de internet segura
-        }
-
-        // Si falló Cloudinary o no estaba configurado, guardar localmente en el volumen del disco del contenedor
-        $nombreUnico = uniqid('file_', true) . '_' . md5($name) . '.' . $ext;
-        $carpetaImagenes = __DIR__ . '/../../../public/uploads/';
-        $destino = $carpetaImagenes . $nombreUnico;
-
-        if (move_uploaded_file($tmpName, $destino)) {
-            return '/uploads/' . $nombreUnico;
-        }
-
-        return null;
     }
 }

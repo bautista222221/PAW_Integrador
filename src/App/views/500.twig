@@ -1,0 +1,16 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}Error 500 - Error interno del servidor{% endblock %}
+
+{% block content %}
+    <main class="error-container">
+        <section class="error-box">
+            <h1 class="error-titulo">¡Uy! Algo salió mal.</h1>
+            <p class="error-descripcion">
+                Estamos teniendo algunos problemas técnicos.<br>
+                Por favor, intenta nuevamente en unos minutos.
+            </p>
+            <a href="/" class="boton-volver">Volver al inicio</a>
+        </section>
+    </main>
+{% endblock %}

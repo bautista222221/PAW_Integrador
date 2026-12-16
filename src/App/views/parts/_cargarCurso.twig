@@ -1,0 +1,101 @@
+<form class="form-cargarCurso" action="{% if curso %}/editar-curso{% else %}/agregar-curso{% endif %}" method="POST" enctype="multipart/form-data">
+    {% include 'parts/_csrf.twig' %}
+
+    {% if curso %}
+        <input type="hidden" name="id_curso" value="{{ curso.campos.id }}">
+    {% endif %}
+
+    <section class="sec-cursos" aria-labelledby="datos-curso">
+        <h2 id="datos-curso">Datos del curso</h2>
+
+        <fieldset class="mb-3">
+            <legend>Título del curso</legend>
+            <input type="text" class="form-control" id="titulo" name="titulo"
+                placeholder="Ej: Introducción a la programación" value="{{ curso.campos.titulo|default('') }}" required>
+        </fieldset>
+
+        <fieldset class="mb-3">
+            <legend>Descripción corta</legend>
+            <textarea class="form-control" id="descripcion" name="descripcion" rows="2" required>{{ curso.campos.descripcion|default('') }}</textarea>
+        </fieldset>
+
+        <fieldset class="mb-3" id="temario-container">
+            <legend>Temario</legend>
+            {% if temas %}
+                {% for tema in temas %}
+                    <div class="tema-item">
+                        <label for="tema-{{ loop.index0 }}" class="form-label">Tema {{ loop.index }}</label>
+                        <input type="text" class="form-control mb-2" id="tema-{{ loop.index0 }}" name="temario[]" value="{{ tema.titulo|default('') }}" required>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="tema-item">
+                    <label for="tema-0" class="form-label">Tema 1</label>
+                    <input type="text" class="form-control mb-2" id="tema-0" name="temario[]" required>
+                </div>
+            {% endif %}
+            <button class="btnCursoAdd" id="btnAgregarTema" type="button" data-accion="agregar-tema">Agregar otro tema</button>
+        </fieldset>
+
+        <fieldset class="mb-3">
+            <input type="hidden" id="recomendaciones_json" name="recomendaciones_json" value="{{ curso.campos.recomendaciones|default([])|json_encode }}">
+
+            <legend>Recomendaciones IA</legend>
+            <button type="button" class="btn btn-primary mb-2" data-accion="consultar-ia">Obtener recomendaciones</button>
+
+            <div id="cargandoIA" class="alert alert-warning d-flex align-items-center mt-2" style="display:none;">
+                <svg class="spinner-border flex-shrink-0 me-2" role="status" style="width: 1.5rem; height: 1.5rem;" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="spinner-path" cx="8" cy="8" r="7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <strong>Consultando IA...</strong> Por favor, espere.
+            </div>
+
+            <section id="recomendaciones" class="alert alert-info mt-2 p-3" style = "display:none; max-height: 250px; overflow-y: auto; border-radius: .375rem;"></section>
+        </fieldset>
+
+    </section>
+
+    <section class="sec-cursos" aria-labelledby="modulos-curso">
+        <h2 id="modulos-curso">Módulos</h2>
+        <article id="modulos-container" class="modulo" aria-label="Módulos del curso"
+            data-is-edit="{{ curso is defined ? 'true' : 'false' }}"
+            data-modulos="{{ modulos|default([])|json_encode }}">
+            <!-- Los módulos se cargarán dinámicamente mediante JS para mantener consistencia de índices -->
+        </article>
+        <button class="btnCursoAdd" type="button" data-accion="agregar-modulo">Agregar otro módulo</button>
+    </section>
+
+    <section class="sec-cursos" aria-labelledby="extras">
+        <h2 id="extras">Datos adicionales</h2>
+
+        <fieldset class="mb-3">
+            <legend>Imagen del curso</legend>
+            {% if curso is defined and curso.campos.imagen is defined and curso.campos.imagen is not empty %}
+                <div class="mb-2">
+                    <img src="{{ curso.campos.imagen }}" alt="Imagen actual" style="max-width: 120px; border-radius: 4px; display: block; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.9rem; opacity: 0.8;">Dejar en blanco para conservar la imagen actual.</span>
+                </div>
+            {% endif %}
+            <input type="file" class="form-control" id="imagen" name="imagen" accept="image/*">
+        </fieldset>
+
+        <fieldset class="mb-3">
+            <legend>Nivel</legend>
+            {% set select_nivelVal = curso is defined and curso.campos.nivel is defined ? curso.campos.nivel : 'básico' %}
+            <select class="form-select" id="nivel" name="nivel">
+                <option value="básico" {{ select_nivelVal === 'básico' ? 'selected' : '' }}>Básico</option>
+                <option value="intermedio" {{ select_nivelVal === 'intermedio' ? 'selected' : '' }}>Intermedio</option>
+                <option value="avanzado" {{ select_nivelVal === 'avanzado' ? 'selected' : '' }}>Avanzado</option>
+            </select>
+        </fieldset>
+
+        <fieldset class="mb-3">
+            <legend>Duración estimada (Horas)</legend>
+            <input type="number" class="form-control" id="duracion" name="duracion" min="1" required placeholder="Ej: 4" value="{{ curso is defined and curso.campos.duracion is defined ? curso.campos.duracion : '' }}">
+        </fieldset>
+    </section>
+
+    <button class="boton-agregarCurso" type="submit">{% if curso is defined %}Guardar Cambios{% else %}Guardar curso{% endif %}</button>
+</form>
+
+<script src="/js/components/cargarCurso.js" defer></script>

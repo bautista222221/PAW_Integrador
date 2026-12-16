@@ -1,0 +1,69 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}Mi cuenta{% endblock %}
+
+{% block content %}
+    <main>
+        <section class="seccion-perfil">
+            <h2>USUARIO<br><small>{{ usuario.nombre }}</small></h2>
+
+            <section>
+                <div>
+                    <h3>Datos Personales</h3>
+                    <ul>
+                        <li>Nombre: {{ usuario.nombre }} <button title="Editar">✎</button></li>
+                        <li>Correo: {{ usuario.correo }} <button title="Editar">✎</button></li>
+                        <li>Contraseña: ******** <button title="Editar">✎</button></li>
+                        <li>Fecha de creación: {{ fecha }}</li>
+                        <li>Rol: {{ usuario.tipo_usuario }}</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Mi progreso</h3>
+                    <ul>
+                        <li>Nivel: (próximamente)</li>
+                        <li>Progreso: (próximamente)</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Configuración</h3>
+                    <ul>
+                        <li>Notificaciones: (configurable)</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Certificados</h3>
+                    {% if certificados %}
+                        <ul>
+                            {% for certificado in certificados %}
+                                <li style="margin-bottom: 0.75rem;">
+                                    <strong>{{ certificado.curso_titulo }}</strong>
+                                    — Nota: {{ certificado.nota }}/10
+                                    — {{ certificado.fecha_aprobado|date('d/m/Y') }}
+                                    <a href="/descargar-certificado?curso={{ certificado.curso_id|url_encode }}" style="color: var(--color-accent-teal); text-decoration: underline; margin-left: 0.5rem;">
+                                        <i class="fa-solid fa-download"></i> Descargar
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <ul>
+                            <li>No hay certificados todavía. ¡Aprueba un curso para obtener el tuyo!</li>
+                        </ul>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section>
+                <h3>Salir</h3>
+                <form action="/logout" method="post">
+                    {% include 'parts/_csrf.twig' %}
+                    <button type="submit" class="btn btn-logout">Cerrar sesión</button>
+                </form>
+            </section>
+        </section>
+    </main>
+{% endblock %}

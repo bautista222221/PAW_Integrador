@@ -1,0 +1,58 @@
+{% extends 'layouts/base.twig' %}
+{% block title %}Listado de Inscriptos{% endblock %}
+{% block content %}
+    <main class="inscriptos-list-main">
+        <header class="inscriptos-header">
+            <div class="header-title-area">
+                <h2>Listado de Inscriptos</h2>
+                {% if inscriptos %}
+                    <span class="badge-count"><i class="fa-solid fa-user-graduate"></i> {{ inscriptos|length }} estudiantes</span>
+                {% endif %}
+            </div>
+            <a class="btn-back" href="/curso?id={{ idCurso|url_encode }}">
+                <i class="fa-solid fa-arrow-left"></i> Volver al curso
+            </a>
+        </header>
+
+        {% if inscriptos is empty %}
+            <div class="empty-state-card">
+                <div class="empty-icon-wrapper">
+                    <i class="fa-solid fa-users-slash"></i>
+                </div>
+                <h4>Sin alumnos inscriptos</h4>
+                <p>Nadie se ha registrado en este curso todavía. ¡Invita a nuevos estudiantes a participar!</p>
+                <a href="/curso?id={{ idCurso|url_encode }}" class="btn-explore">Volver al curso</a>
+            </div>
+        {% else %}
+            <div class="inscriptos-table-container">
+                <table class="inscriptos-table">
+                    <thead>
+                        <tr>
+                            <th>Estudiante</th>
+                            <th>ID Usuario</th>
+                            <th>Fecha de Inscripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ins in inscriptos %}
+                            <tr>
+                                <td class="student-cell">
+                                    <div class="student-avatar">{{ ins.nombre|slice(0, 1)|upper }}</div>
+                                    <div class="student-info">
+                                        <span class="student-name">{{ ins.nombre }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="student-id"><i class="fa-solid fa-hashtag"></i> {{ ins.usuario_id }}</span>
+                                </td>
+                                <td>
+                                    <span class="enroll-date"><i class="fa-regular fa-calendar-days"></i> {{ ins.fecha_inscripcion }}</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </main>
+{% endblock %}

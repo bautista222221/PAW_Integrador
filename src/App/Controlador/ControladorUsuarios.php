@@ -4,6 +4,10 @@ namespace PAW\src\App\Controlador;
 
 use PAW\src\Core\Controlador;
 use PAW\src\App\Modelos\ColeccionUsuarios;
+use PAW\src\Core\Security\Sesion;
+use PAW\src\App\Modelos\ColeccionIntentosLogin;
+use PAW\src\App\Modelos\ColeccionInscripcion;
+use PAW\src\Core\Exceptions\InvalidValueFormatException;
 
 class ControladorUsuarios extends Controlador
 {
@@ -11,15 +15,13 @@ class ControladorUsuarios extends Controlador
 
     public function login()
     {
-        global $request;
         $datos = $_SESSION["usuario"] ?? null;
         if (!is_null($datos)) {
             $this->userProfile();
             return;
         }
         $htmlClass = "mi-cuenta-pages";
-        $titulo = "PAD - Login";
-        require $this->viewsDir . 'login.view.php';
+        $this->renderTwig('login.twig', compact('htmlClass'));
     }
 
     public function userProfile()
@@ -30,35 +32,25 @@ class ControladorUsuarios extends Controlador
         }
         $usuario = $_SESSION['usuario'];
         $fecha = date("d/m/Y", strtotime($usuario["fecha_creacion"]));
-        $titulo = 'PAD - Mi cuenta';
         $htmlClass = "mi-cuenta-pages";
 
-        // Cargar certificados aprobados
-        $sql = "SELECT i.nota, i.fecha_aprobado, c.titulo as curso_titulo, c.id as curso_id
-                FROM inscripciones i
-                JOIN cursos c ON i.curso_id = c.id
-                WHERE i.usuario_id = :usuario_id AND i.aprobado = true
-                ORDER BY i.fecha_aprobado DESC";
-        global $connection;
-        $qb = new \PAW\src\Core\Database\QueryBuilder($connection);
-        $certificados = $qb->selectRaw($sql, ['usuario_id' => $usuario['id']]);
+        $inscripciones = $this->crearModelo(ColeccionInscripcion::class);
+        $certificados = $inscripciones->obtenerAprobadasPorUsuario($usuario['id']);
 
-        require $this->viewsDir . 'user-profile.view.php';
+        $this->renderTwig('user-profile.twig', compact('usuario', 'fecha', 'certificados', 'htmlClass'));
     }
 
     public function logout()
     {
-        session_unset();
-        session_destroy();
-        session_start();
+        Sesion::cerrar();
         $this->redireccionarConExito('/', '✅ Sesión cerrada exitosamente');
     }
 
     public function procesarLogin()
     {
-        global $request;
-        $email = $request->get('inputEmail');
-        $password = $request->get('inputPassword');
+        // El correo se compara siempre en minúsculas: Ana@x.com y ana@x.com son la misma cuenta
+        $email = mb_strtolower($this->request->texto('inputEmail'));
+        $password = $this->request->texto('inputPassword', false); // la contraseña no se recorta
 
         // Validación mínima de formato
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -73,178 +65,70 @@ class ControladorUsuarios extends Controlador
             $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
             return;
         }
+        $intentos = $this->crearModelo(ColeccionIntentosLogin::class);
+
+        if ($intentos->estaBloqueado($email)) {
+            $this->logger->warning('Login bloqueado por intentos fallidos', ['correo' => $email]);
+            $this->redireccionarAtrasConError('Demasiados intentos fallidos. Probá de nuevo en unos minutos.');
+            return;
+        }
 
         $usuario = $this->modeloInstancia->autenticar($email, $password);
         if (empty($usuario)) {
+            $intentos->registrarFallo($email);
             $this->redireccionarAtrasConError('Correo electrónico o contraseña incorrectos.');
             return;
         }
-        $_SESSION['usuario'] = $usuario->campos;
+        $intentos->limpiar($email);
+        Sesion::guardarUsuario($usuario->campos);
         $this->redireccionarConExito("/", '¡Sesión iniciada exitosamente!');
         exit();
     }
 
     public function register()
     {
-        $titulo = "PAD - Registro";
         $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'register.view.php';
+        $this->renderTwig('register.twig', compact('htmlClass'));
     }
 
     public function procesarRegistro()
     {
-        global $request;
-        if (
-            empty($request->get('inputNombre')) ||
-            empty($request->get('inputEmail')) ||
-            empty($request->get('inputPassword')) ||
-            empty($request->get('inputConfirmarPassword'))
-        ) {
-            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse.');
-            return;
-        }
-        // Recoger los datos del formulario
-        $nombre = $request->get('inputNombre');
-        $email = $request->get('inputEmail');
-        $password = $request->get('inputPassword');
-        $confirmarPassword = $request->get('inputConfirmarPassword');
-        $datos = [
-            'nombre' => $nombre,
-            'correo' => $email,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-        ];
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->redireccionarAtrasConError('El correo electrónico ingresado no es válido.');
-            return;
+        try {
+            $usuario = $this->modeloInstancia->registrar(
+                $this->request->texto('inputNombre'),
+                $this->request->texto('inputEmail'),
+                $this->request->texto('inputPassword', false),
+                $this->request->texto('inputConfirmarPassword', false)
+            );
+        } catch (InvalidValueFormatException $e) {
+            $this->redireccionarAtrasConError($e->getMessage());
         }
 
-        if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $this->redireccionarAtrasConError('El nombre ingresado no es válido.');
-            return;
-        }
-
-        if (strlen($password) < 8) {
-            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres.');
-            return;
-        }
-
-        if ($password !== $confirmarPassword) {
-            $this->redireccionarAtrasConError('Las contraseñas no coinciden.');
-            return;
-        }
-
-        if ($this->modeloInstancia->existeEmail($email)) {
-            $this->redireccionarAtrasConError('El correo electrónico ya está registrado.');
-            return;
-        }
-
-        // Crear un nuevo usuario
-        if (!$this->modeloInstancia->crear($datos)) {
-            $this->redireccionarAtrasConError('Ocurrió un error al registrar el usuario.');
-            return;
-        }
-        // Auto-login del usuario recién registrado
-        $usuarioCreado = $this->modeloInstancia->queryBuilder->select('usuarios', ['correo' => $email]);
-        if (!empty($usuarioCreado)) {
-            $_SESSION['usuario'] = $usuarioCreado[0];
-        }
-        
+        // Queda logueado apenas se registra
+        Sesion::guardarUsuario($usuario);
         $this->redireccionarConExito("/user-profile", '¡Registro exitoso!');
-        exit();
-    }
-
-    public function editarUsuario()
-    {
-        $datos = $_SESSION['usuario'];
-        $titulo = 'PAWPrints - Editar usuario';
-        $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'editar-usuario.view.php';
-    }
-
-    public function procesarEditarUsuario()
-    {
-        global $request;
-        if (
-            empty($request->get('password')) ||
-            empty($request->get('confirmar_password'))
-        ) {
-            $this->redireccionarAtrasConError('Todos los campos obligatorios deben completarse');
-            return;
-        }
-
-        $nombre = $request->get('inputNombre');
-        if (empty($nombre)) {
-            $nombre = $_SESSION['usuario']['nombre'];
-        }
-        $email = $request->get('inputEmail');
-        if (empty($email)) {
-            $email = $_SESSION['usuario']['email'];
-        }
-        $password = $request->get('password');
-        $confirmarPassword = $request->get('confirmar_password');
-        $datos = [
-            'nombre' => $nombre,
-            'email' => $email,
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-        ];
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->redireccionarAtrasConError('Email no valido');
-            return;
-        }
-
-        if (!preg_match("/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/", $nombre)) {
-            $this->redireccionarAtrasConError('Nombre no valido');
-            return;
-        }
-
-        if (strlen($password) < 8) {
-            $this->redireccionarAtrasConError('La contraseña debe tener al menos 8 caracteres');
-            return;
-        }
-
-        if ($password !== $confirmarPassword) {
-            $this->redireccionarAtrasConError('Las contraseña no coinciden');
-            return;
-        }
-
-        // Actualizar el usuario
-        if (!$this->modeloInstancia->actualizar($_SESSION['usuario']['id'], $datos)) {
-            $this->redireccionarAtrasConError('Error al actualizar el usuario');
-            return;
-        }
-
-        $_SESSION['usuario'] = array_merge($_SESSION['usuario'], $datos);
-        // Éxito: redirigir a página principal u otra
-        $this->redireccionarConExito('/user-profile', 'Usuario actualizado exitosamente'); 
     }
 
     public function recuperarContrasenia()
     {
-        $titulo = 'PAD - Recuperar contraseña';
         $htmlClass = "mi-cuenta-pages";
-        require $this->viewsDir . 'recuperar-contrasenia.view.php';
+        $this->renderTwig('recuperar-contrasenia.twig', compact('htmlClass'));
     }
 
     public function procesarRecuperarContrasenia()
     {
-        global $request;
-        $email = trim($request->get('inputEmail') ?? '');
+        $email = mb_strtolower($this->request->texto('inputEmail'));
 
-        if (empty($email)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->redireccionarAtrasConError('⚠️ Por favor ingresá un correo electrónico válido');
-            return;
         }
 
-        // Consultar la base de datos para ver si el correo existe
-        $resultados = $this->modeloInstancia->queryBuilder->select('usuarios', ['correo' => $email]);
-
-        if (!empty($resultados)) {
-            // El correo electrónico existe.
-            $this->redireccionarConExito('/login', '✅ Se ha enviado un enlace para restablecer tu contraseña a tu correo electrónico.');
-        } else {
-            $this->redireccionarAtrasConError('❌ El correo electrónico ingresado no está registrado.');
+        // La app no envía correos: el pedido queda registrado para que lo atienda un administrador.
+        if ($this->modeloInstancia->existeEmail($email)) {
+            $this->logger->info('Pedido de recuperación de contraseña', ['correo' => $email]);
         }
+
+        // Mismo mensaje exista o no el correo: así nadie puede averiguar qué correos están registrados
+        $this->redireccionarConExito('/login', '✅ Recibimos tu pedido. Si el correo está registrado, un administrador se va a comunicar con vos para restablecer la contraseña.');
     }
 }

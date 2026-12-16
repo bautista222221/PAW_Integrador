@@ -1,0 +1,8 @@
+{% for tipo, mensaje in flashMessages|default({}) %}
+    {% if mensaje %}
+        <div class="alert-banner alert-{{ tipo }}">
+            <span>{{ mensaje }}</span>
+            <button type="button" data-accion="cerrar-alerta" aria-label="Cerrar">&times;</button>
+        </div>
+    {% endif %}
+{% endfor %}
