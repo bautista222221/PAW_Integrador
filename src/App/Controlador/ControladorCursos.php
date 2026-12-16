@@ -17,6 +17,8 @@ class ControladorCursos extends Controlador
     {
         $cursos = $this->modeloInstancia->getAll();
         $permiso = $this->validarAdmin();
+        // Los archivados solo los ve el administrador, para poder reactivarlos
+        $cursosArchivados = $permiso ? $this->modeloInstancia->getAll(false) : [];
 
         $cursosActivos = [];
         if (isset($_SESSION['usuario'])) {
@@ -24,7 +26,7 @@ class ControladorCursos extends Controlador
             $cursosActivos = $this->modeloInstancia->getCursosActivosUsuario($usuarioId);
         }
 
-        $this->renderTwig('cursos.twig', compact('cursos', 'permiso', 'cursosActivos'));
+        $this->renderTwig('cursos.twig', compact('cursos', 'permiso', 'cursosActivos', 'cursosArchivados'));
     }
 
     // ---------- Ver curso ----------
@@ -45,8 +47,15 @@ class ControladorCursos extends Controlador
         $comentarios = $data['comentarios'];
         $inscripto = $data['inscripto'];
         $tieneEvaluacion = $data['tieneEvaluacion'];
+        $notaAprobada = $data['notaAprobada'];
         $recomendaciones = $curso->campos['recomendaciones'] ?? [];
         $permiso = $this->validarAdmin();
+        $archivado = !$curso->campos['activo'];
+
+        // Un curso archivado solo lo siguen viendo el administrador y los alumnos ya inscriptos
+        if ($archivado && !$permiso && !$inscripto) {
+            $this->redireccionarConError("/cursos", "⚠️ El curso solicitado no está disponible.");
+        }
 
         $this->renderTwig('curso.twig', compact(
             'curso',
@@ -55,9 +64,49 @@ class ControladorCursos extends Controlador
             'comentarios',
             'inscripto',
             'tieneEvaluacion',
+            'notaAprobada',
             'recomendaciones',
-            'permiso'
+            'permiso',
+            'archivado'
         ));
+    }
+
+    // ---------- Archivar / reactivar (solo administrador) ----------
+    public function archivarCurso()
+    {
+        $this->cambiarEstadoCurso(true);
+    }
+
+    public function reactivarCurso()
+    {
+        $this->cambiarEstadoCurso(false);
+    }
+
+    private function cambiarEstadoCurso(bool $archivar): void
+    {
+        if (!$this->validarAdmin()) {
+            $this->redireccionarConError('/login', '⚠️ Acceso no autorizado');
+        }
+
+        $cursoId = $this->request->id('curso_id');
+        $hecho = $archivar
+            ? $this->modeloInstancia->archivar($cursoId)
+            : $this->modeloInstancia->reactivar($cursoId);
+
+        if (!$hecho) {
+            $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe.');
+        }
+
+        $this->logger->info($archivar ? 'Curso archivado' : 'Curso reactivado', [
+            'curso_id' => $cursoId,
+            'admin_id' => $_SESSION['usuario']['id'],
+        ]);
+        $this->redireccionarConExito(
+            "/curso?id={$cursoId}",
+            $archivar
+                ? '✅ Curso archivado: ya no aparece en el catálogo ni admite inscripciones nuevas.'
+                : '✅ Curso reactivado: vuelve a aparecer en el catálogo.'
+        );
     }
 
     // ---------- Ver unidad ----------

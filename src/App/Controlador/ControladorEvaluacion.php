@@ -79,6 +79,7 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionar("/curso?id=" . urlencode($idCurso));
             exit;
         }
+        $this->impedirSiYaAprobo($usuarioId, $idCurso);
 
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
 
@@ -119,6 +120,7 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionar("/curso?id=" . urlencode($idCurso));
             exit;
         }
+        $this->impedirSiYaAprobo($usuarioId, $idCurso);
 
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionConPreguntasPorCurso($idCurso);
         if (!$evaluacion || empty($evaluacion['preguntas'])) {
@@ -140,6 +142,19 @@ class ControladorEvaluacion extends Controlador
 
         $this->redireccionar("/resultado-evaluacion");
         exit;
+    }
+
+    // Una evaluación aprobada no se vuelve a rendir: se controla en el servidor (al mostrarla
+    // y al recibir las respuestas), no solo ocultando el botón, porque el POST se puede mandar a mano.
+    private function impedirSiYaAprobo(int $usuarioId, int $idCurso): void
+    {
+        $aprobada = $this->modeloInstancia->obtenerInscripcionAprobada($usuarioId, $idCurso);
+        if ($aprobada) {
+            $this->redireccionarConExito(
+                "/curso?id={$idCurso}",
+                "✅ Ya aprobaste esta evaluación con {$aprobada['nota']}/10. Podés descargar tu certificado."
+            );
+        }
     }
 
     public function resultadoEvaluacion()

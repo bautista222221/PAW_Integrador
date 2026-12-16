@@ -64,6 +64,9 @@
                                 <a href="/curso?id={{ cursoActivo.campos.id|url_encode }}" class="curso-card active-course-card">
                                     <div class="curso-card-header">
                                         <span class="badge-curso active-badge"><i class="fa-solid fa-circle-play"></i> En curso</span>
+                                        {% if not cursoActivo.campos.activo %}
+                                            <span class="badge-curso badge-archivado"><i class="fa-solid fa-box-archive"></i> Archivado</span>
+                                        {% endif %}
                                     </div>
                                     <div class="curso-card-img-wrapper" style="width: 100%; height: 140px; overflow: hidden; border-radius: var(--radius-sm); margin-bottom: 1rem;">
                                         {% if cursoActivo.campos.imagen %}
@@ -92,6 +95,25 @@
                             </a>
                         </div>
                     </section>
+
+                    {% if cursosArchivados is not empty %}
+                        <section class="temas" id="cursos-archivados">
+                            <h3>Cursos Archivados</h3>
+                            <p class="texto-ayuda">Solo los ve el administrador. Entrá a uno para reactivarlo.</p>
+                            <section class="temas-box">
+                                {% for archivado in cursosArchivados %}
+                                    <a href="/curso?id={{ archivado.campos.id|url_encode }}" class="curso-card curso-card-archivado">
+                                        <div class="curso-card-header">
+                                            <span class="badge-curso badge-archivado"><i class="fa-solid fa-box-archive"></i> Archivado</span>
+                                        </div>
+                                        <h4>{{ archivado.campos.titulo }}</h4>
+                                        <p>{{ archivado.campos.descripcion|nl2br }}</p>
+                                        <span class="btn-ver-mas">Ver curso <i class="fa-solid fa-arrow-right"></i></span>
+                                    </a>
+                                {% endfor %}
+                            </section>
+                        </section>
+                    {% endif %}
                 {% endif %}
             </div>
 

@@ -191,3 +191,57 @@ input[type="file"]::file-selector-button:hover {
     font-size: 1.1rem;
 }
 
+/* ---------- Cursos archivados ---------- */
+.aviso-archivado {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    border-radius: var(--radius-sm);
+    background-color: rgba(249, 115, 22, 0.08);
+    color: var(--color-accent-orange);
+}
+
+.badge-archivado {
+    color: var(--color-accent-orange);
+    background-color: rgba(249, 115, 22, 0.15);
+}
+
+.curso-card-archivado {
+    opacity: 0.75;
+}
+
+.texto-ayuda {
+    margin: -0.5rem 0 1rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.curso-detalle .admin-buttons-grid .form-estado-curso {
+    display: contents;
+}
+
+.curso-detalle .admin-buttons-grid .form-estado-curso .btn-resolver {
+    padding: 0.85rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.curso-detalle .admin-buttons-grid .form-estado-curso .btn-resolver:hover {
+    background-color: var(--bg-card-hover);
+    border-color: var(--color-accent-teal);
+    color: var(--color-accent-teal);
+    transform: none;
+    box-shadow: none;
+}
+
+.curso-detalle .admin-buttons-grid .form-estado-curso .btn-archivar:hover {
+    border-color: var(--color-accent-orange);
+    color: var(--color-accent-orange);
+}
