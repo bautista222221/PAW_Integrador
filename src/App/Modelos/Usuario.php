@@ -43,7 +43,7 @@ class Usuario extends Modelo
 
     public function setCorreo(string $email)
     {
-        $email = trim($email);
+        $email = mb_strtolower(trim($email));
         if (strlen($email) > 100) {
             throw new InvalidValueFormatException("El email no puede tener más de 100 caracteres.");
         }
@@ -58,8 +58,8 @@ class Usuario extends Modelo
         if (strlen($password) < 8) {
             throw new InvalidValueFormatException("La contraseña debe tener al menos 8 caracteres.");
         }
-        if (strlen($password) > 255) {
-            throw new InvalidValueFormatException("La contraseña no puede tener más de 255 caracteres.");
+        if (strlen($password) > 72) {
+            throw new InvalidValueFormatException("La contraseña no puede tener más de 72 caracteres.");
         }
         $this->campos['password'] = $password;
     }

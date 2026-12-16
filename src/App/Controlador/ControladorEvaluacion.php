@@ -18,8 +18,7 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        $idCurso = $this->request->get('curso');
-        $titulo = "PAD - Agregar Evaluacion";
+        $idCurso = $this->request->id('curso');
 
         $this->renderTwig('agregar-evaluacion.twig', compact('idCurso'));
     }
@@ -31,9 +30,7 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
-        set_time_limit(120);
-
-        $idCurso = (int) $this->request->get('id_curso');
+        $idCurso = $this->request->id('id_curso');
         if (!$this->modeloInstancia->buscarPorId($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
         }
@@ -43,7 +40,7 @@ class ControladorEvaluacion extends Controlador
         try {
             $this->modeloInstancia->guardarCompleta(
                 $idCurso,
-                $this->request->get('titulo') ?? '',
+                $this->request->texto('titulo'),
                 $this->preguntasDelFormulario()
             );
         } catch (InvalidValueFormatException $e) {
@@ -63,7 +60,7 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        $idCurso = $this->request->get('curso') ?? '';
+        $idCurso = $this->request->id('curso');
 
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID de curso no proporcionado');
@@ -91,7 +88,6 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        $titulo = "PAD - Resolver Evaluación";
         foreach ($evaluacion['preguntas'] as &$pregunta) {
             if (in_array($pregunta['tipo'], ['multiple-choice', 'ordenar'], true)) {
                 shuffle($pregunta['opciones']);
@@ -111,7 +107,7 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        $idCurso = (int) $this->request->get('id_curso');
+        $idCurso = $this->request->id('id_curso');
 
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ Curso no especificado');
@@ -150,7 +146,6 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
         $resultado = $_SESSION['resultado_evaluacion'] ?? null;
-        $titulo = "PAD - Resultados";
         unset($_SESSION['resultado_evaluacion']);
         $this->renderTwig('resultados.twig', compact('resultado'));
     }
@@ -159,7 +154,7 @@ class ControladorEvaluacion extends Controlador
     {
         $this->validarSesion();
 
-        $idCurso = $this->request->get('curso');
+        $idCurso = $this->request->id('curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ Curso no especificado');
             return;
@@ -183,7 +178,6 @@ class ControladorEvaluacion extends Controlador
             'curso_id' => $idCurso
         ];
 
-        $titulo = "PAD - Certificado";
         $this->renderTwig('certificado.twig', compact('certificado'));
     }
 
@@ -193,7 +187,7 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
-        $idCurso = $this->request->get('curso');
+        $idCurso = $this->request->id('curso');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -212,7 +206,6 @@ class ControladorEvaluacion extends Controlador
             return;
         }
 
-        $titulo = "PAD - Editar Evaluación";
         $this->renderTwig('editar-evaluacion.twig', compact('idCurso', 'evaluacion'));
     }
 
@@ -222,9 +215,7 @@ class ControladorEvaluacion extends Controlador
             $this->redireccionarAtrasConError('⚠️ Acceso no autorizado');
         }
 
-        set_time_limit(120);
-
-        $idCurso = (int) $this->request->get('id_curso');
+        $idCurso = $this->request->id('id_curso');
         $evaluacion = $this->modeloInstancia->obtenerEvaluacionPorCurso((string) $idCurso);
         if (!$evaluacion) {
             $this->redireccionarConError('/cursos', '⚠️ No se encontró la evaluación a editar');
@@ -233,7 +224,7 @@ class ControladorEvaluacion extends Controlador
         try {
             $this->modeloInstancia->guardarCompleta(
                 $idCurso,
-                $this->request->get('titulo') ?? '',
+                $this->request->texto('titulo'),
                 $this->preguntasDelFormulario(),
                 (int) $evaluacion['id']
             );

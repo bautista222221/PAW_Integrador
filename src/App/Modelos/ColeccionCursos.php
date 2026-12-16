@@ -36,16 +36,6 @@ class ColeccionCursos extends Modelo
         return $this->queryBuilder->insertConReturnId($this->table, $datos);
     }
 
-    public function guardarTema($tema)
-    {
-        return $this->queryBuilder->insert("temas", $tema);
-    }
-
-    public function guardarModulos(array $datos)
-    {
-        return $this->queryBuilder->insert("modulos", $datos);
-    }
-
     public function getModulosCurso($idCurso)
     {
         return $this->queryBuilder->select("modulos", ["curso_id" => $idCurso]);
@@ -97,10 +87,9 @@ class ColeccionCursos extends Modelo
     }
 
     //================================================================================================================
-
     // Traer datos de un curso especifico
-
     //==================================================================================================================
+   
     // Todo lo que muestra la página de un curso. Devuelve null si el curso no existe.
     public function getCursoCompleto(int $cursoId, int $usuarioId): ?array
     {
@@ -188,7 +177,7 @@ class ColeccionCursos extends Modelo
 
     public function actualizarModulo(int $idModulo, array $datos): bool
     {
-        return $this->queryBuilder->update('modulos', $datos, ['id' => $idModulo]);
+        return $this->queryBuilder->update('modulos', $datos, ['id' => $idModulo, 'curso_id' => $datos['curso_id']]);
     }
 
     public function eliminarModulosCursoExcepto(int $idCurso, array $idsPreservados): bool
@@ -221,9 +210,19 @@ class ColeccionCursos extends Modelo
     // ---------- Alta y edición completas ----------
 
     // Valida el curso y sus módulos con las reglas de las entidades Curso y Modulo
+    public const NIVELES = ['básico', 'intermedio', 'avanzado'];
+
     public function validar(array $datosCurso, array $modulos): void
     {
         (new Curso)->set($datosCurso);
+
+        // Validar cada módulo con las reglas de la entidad Modulo
+        if (!in_array(mb_strtolower($datosCurso['nivel'] ?? ''), self::NIVELES, true)) {
+            throw new InvalidValueFormatException('El nivel tiene que ser básico, intermedio o avanzado.');
+        }
+        if (($datosCurso['duracion'] ?? 0) > 10000) {
+            throw new InvalidValueFormatException('La duración puede ser de hasta 10000.');
+        }
 
         foreach ($modulos as $posicion => $modulo) {
             try {
@@ -247,9 +246,11 @@ class ColeccionCursos extends Modelo
             $cursoId = (int) $this->crear($datosCurso);
             $this->guardarTemas($cursoId, $temas);
 
+            $filas = [];
             foreach ($modulos as $posicion => $modulo) {
-                $this->guardarModulos($this->datosModulo($cursoId, $modulo, $posicion));
+                $filas[] = $this->datosModulo($cursoId, $modulo, $posicion);
             }
+            $this->queryBuilder->insertMany('modulos', $filas); // todos los módulos en una sola sentencia
             return $cursoId;
         });
     }
@@ -268,24 +269,28 @@ class ColeccionCursos extends Modelo
             $idsQueQuedan = array_filter(array_column($modulos, 'id'));
             $this->eliminarModulosCursoExcepto($cursoId, $idsQueQuedan);
 
+            $nuevos = [];
             foreach ($modulos as $posicion => $modulo) {
                 $datos = $this->datosModulo($cursoId, $modulo, $posicion);
                 if ($modulo['id']) {
                     $this->actualizarModulo($modulo['id'], $datos);
                 } else {
-                    $this->guardarModulos($datos);
+                    $nuevos[] = $datos;
                 }
             }
+            $this->queryBuilder->insertMany('modulos', $nuevos); // los nuevos, en una sola sentencia
         });
     }
 
     private function guardarTemas(int $cursoId, array $temas): void
     {
+        $filas = [];
         foreach ($temas as $tema) {
             if (trim($tema) !== '') {
-                $this->guardarTema(['curso_id' => $cursoId, 'titulo' => trim($tema)]);
+                $filas[] = ['curso_id' => $cursoId, 'titulo' => mb_substr(trim($tema), 0, 255)];
             }
         }
+        $this->queryBuilder->insertMany('temas', $filas);
     }
 
     private function datosModulo(int $cursoId, array $modulo, int $posicion): array

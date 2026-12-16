@@ -15,7 +15,7 @@ class ControladorInscripcion extends Controlador
         $this->validarSesion();
 
         $usuarioId = $_SESSION['usuario']['id'];
-        $cursoId = (int) $this->request->get('curso_id');
+        $cursoId = $this->request->id('curso_id');
 
         if (!$this->modeloInstancia->existeCurso($cursoId)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
@@ -46,7 +46,7 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
-        $idCurso = (int) $this->request->get('curso');
+        $idCurso = $this->request->id('curso');
         if (!$this->modeloInstancia->existeCurso($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
@@ -54,7 +54,6 @@ class ControladorInscripcion extends Controlador
 
         $total = $this->modeloInstancia->contarInscriptosPorCurso($idCurso);
 
-        $titulo = "Inscriptos en el curso";
         $this->renderTwig('inscriptos-total.twig', compact('idCurso', 'total'));
     }
 
@@ -66,14 +65,13 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
-        $idCurso = (int) $this->request->get('id');
+        $idCurso = $this->request->id('id');
         if (!$this->modeloInstancia->existeCurso($idCurso)) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
             return;
         }
 
         $inscriptos = $this->modeloInstancia->obtenerNombreInscriptosPorCurso($idCurso);
-        $titulo = "Listado de inscriptos";
         $this->renderTwig('inscriptos-lista.twig', compact('idCurso', 'inscriptos'));
     }
 }

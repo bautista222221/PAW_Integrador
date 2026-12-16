@@ -30,20 +30,30 @@ class ColeccionUsuarios extends Modelo
             'password' => password_hash($password, PASSWORD_DEFAULT),
         ]);
 
-        return $this->queryBuilder->select($this->table, ['correo' => $usuario->campos['correo']])[0];
+        return $this->buscarPorCorreo($usuario->campos['correo']);
+    }
+
+    // Busca sin distinguir mayúsculas: Ana@x.com y ana@x.com son la misma cuenta
+    private function buscarPorCorreo(string $correo): ?array
+    {
+        $resultado = $this->queryBuilder->selectRaw(
+            'SELECT * FROM usuarios WHERE LOWER(correo) = LOWER(:correo) LIMIT 1',
+            ['correo' => $correo]
+        );
+        return $resultado[0] ?? null;
     }
 
     public function autenticar($email, $password)
     {
-        $resultado = $this->queryBuilder->select($this->table, ["correo" => $email]);
+        $fila = $this->buscarPorCorreo($email);
 
-        if (empty($resultado)) {
+        if ($fila === null) {
             return null;
         }
 
         $usuario = new Usuario;
         $usuario->setQueryBuilder($this->queryBuilder);
-        $usuario->set($resultado[0]);
+        $usuario->set($fila);
 
         // Intentar autenticar con hash seguro
         if (!password_verify($password, $usuario->campos['password'])) {
@@ -55,7 +65,6 @@ class ColeccionUsuarios extends Modelo
 
     public function existeEmail($email)
     {
-        $resultado = $this->queryBuilder->select($this->table, ["correo" => $email]);
-        return !empty($resultado);
+        return $this->buscarPorCorreo((string) $email) !== null;
     }
 }

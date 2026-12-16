@@ -8,32 +8,38 @@ class ControladorPagina extends Controlador
 {
     public function index()
     {
-        $titulo = "PAD - Inicio";
         $this->renderTwig('index.twig');
     }
 
     public function faq()
     {
-        $titulo = "PAD - FAQ";
         $this->renderTwig('faq.twig');
     }
 
     public function soporte()
     {
-        $titulo = "PAD - Soporte Técnico";
         $enviado = $this->request->get('enviado') === '1';
         $this->renderTwig('soporte.twig', compact('enviado'));
     }
 
     public function procesarSoporte()
     {
+        // Validaciones básicas de los campos del formulario
+        $nombre = $this->unaLinea($this->request->texto('nombre'));
+        $email = $this->unaLinea($this->request->texto('email'));
+        $asunto = $this->unaLinea($this->request->texto('asunto'));
+        $mensaje = $this->request->texto('mensaje');
 
-        $nombre = $this->request->get('nombre');
-        $email = $this->request->get('email');
-        $asunto = $this->request->get('asunto');
-        $mensaje = $this->request->get('mensaje');
+        if ($nombre === '' || $asunto === '' || $mensaje === '') {
+            $this->redireccionarConError('/soporte', '⚠️ Completá todos los campos.');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->redireccionarConError('/soporte', '⚠️ El correo electrónico no es válido.');
+        }
+        if (mb_strlen($nombre) > 100 || mb_strlen($asunto) > 150 || mb_strlen($mensaje) > 2000) {
+            $this->redireccionarConError('/soporte', '⚠️ El mensaje es demasiado largo.');
+        }
 
-        // 1. Registrar en el archivo de log general de la app usando Monolog
         $this->logger->info("Ticket de soporte recibido", [
             'nombre' => $nombre,
             'email' => $email,
@@ -41,7 +47,6 @@ class ControladorPagina extends Controlador
             'ip' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida'
         ]);
 
-        // 2. Guardar el ticket en un archivo dedicado y legible
         $ticketFile = __DIR__ . '/../../../log/soporte_tickets.log';
         $fecha = date('Y-m-d H:i:s');
 
@@ -50,12 +55,16 @@ class ControladorPagina extends Controlador
         $ticketData .= "NOMBRE: {$nombre}\n";
         $ticketData .= "EMAIL: {$email}\n";
         $ticketData .= "ASUNTO: {$asunto}\n";
-        $ticketData .= "MENSAJE:\n{$mensaje}\n";
+        $ticketData .= "MENSAJE:\n" . str_replace('=====', '', $mensaje) . "\n";
         $ticketData .= "==================================================\n\n";
 
-        file_put_contents($ticketFile, $ticketData, FILE_APPEND);
+        file_put_contents($ticketFile, $ticketData, FILE_APPEND | LOCK_EX);
 
-        header("Location: /soporte?enviado=1");
-        exit;
+        $this->redireccionar('/soporte?enviado=1');
+    }
+
+    private function unaLinea($valor): string
+    {
+        return trim(str_replace(["\r", "\n"], ' ', (string) $valor));
     }
 }

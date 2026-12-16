@@ -21,7 +21,6 @@ class ControladorUsuarios extends Controlador
             return;
         }
         $htmlClass = "mi-cuenta-pages";
-        $titulo = "PAD - Login";
         $this->renderTwig('login.twig', compact('htmlClass'));
     }
 
@@ -33,7 +32,6 @@ class ControladorUsuarios extends Controlador
         }
         $usuario = $_SESSION['usuario'];
         $fecha = date("d/m/Y", strtotime($usuario["fecha_creacion"]));
-        $titulo = 'PAD - Mi cuenta';
         $htmlClass = "mi-cuenta-pages";
 
         $inscripciones = $this->crearModelo(ColeccionInscripcion::class);
@@ -50,8 +48,9 @@ class ControladorUsuarios extends Controlador
 
     public function procesarLogin()
     {
-        $email = $this->request->get('inputEmail');
-        $password = $this->request->get('inputPassword');
+        // El correo se compara siempre en minúsculas: Ana@x.com y ana@x.com son la misma cuenta
+        $email = mb_strtolower($this->request->texto('inputEmail'));
+        $password = $this->request->texto('inputPassword', false); // la contraseña no se recorta
 
         // Validación mínima de formato
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -88,7 +87,6 @@ class ControladorUsuarios extends Controlador
 
     public function register()
     {
-        $titulo = "PAD - Registro";
         $htmlClass = "mi-cuenta-pages";
         $this->renderTwig('register.twig', compact('htmlClass'));
     }
@@ -97,10 +95,10 @@ class ControladorUsuarios extends Controlador
     {
         try {
             $usuario = $this->modeloInstancia->registrar(
-                $this->request->get('inputNombre') ?? '',
-                $this->request->get('inputEmail') ?? '',
-                $this->request->get('inputPassword') ?? '',
-                $this->request->get('inputConfirmarPassword') ?? ''
+                $this->request->texto('inputNombre'),
+                $this->request->texto('inputEmail'),
+                $this->request->texto('inputPassword', false),
+                $this->request->texto('inputConfirmarPassword', false)
             );
         } catch (InvalidValueFormatException $e) {
             $this->redireccionarAtrasConError($e->getMessage());
@@ -113,25 +111,24 @@ class ControladorUsuarios extends Controlador
 
     public function recuperarContrasenia()
     {
-        $titulo = 'PAD - Recuperar contraseña';
         $htmlClass = "mi-cuenta-pages";
         $this->renderTwig('recuperar-contrasenia.twig', compact('htmlClass'));
     }
 
     public function procesarRecuperarContrasenia()
     {
-        $email = trim($this->request->get('inputEmail') ?? '');
+        $email = mb_strtolower($this->request->texto('inputEmail'));
 
-        if (empty($email)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->redireccionarAtrasConError('⚠️ Por favor ingresá un correo electrónico válido');
-            return;
         }
 
+        // La app no envía correos: el pedido queda registrado para que lo atienda un administrador.
         if ($this->modeloInstancia->existeEmail($email)) {
-            // El correo electrónico existe.
-            $this->redireccionarConExito('/login', '✅ Se ha enviado un enlace para restablecer tu contraseña a tu correo electrónico.');
-        } else {
-            $this->redireccionarAtrasConError('❌ El correo electrónico ingresado no está registrado.');
+            $this->logger->info('Pedido de recuperación de contraseña', ['correo' => $email]);
         }
+
+        // Mismo mensaje exista o no el correo: así nadie puede averiguar qué correos están registrados
+        $this->redireccionarConExito('/login', '✅ Recibimos tu pedido. Si el correo está registrado, un administrador se va a comunicar con vos para restablecer la contraseña.');
     }
 }

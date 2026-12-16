@@ -12,9 +12,9 @@ class ControladorCursos extends Controlador
 {
     public ?string $modelo = ColeccionCursos::class;
 
+    // ---------- Listado de cursos ----------
     public function cursos()
     {
-        $titulo = "PAD - Cursos";
         $cursos = $this->modeloInstancia->getAll();
         $permiso = $this->validarAdmin();
 
@@ -27,13 +27,11 @@ class ControladorCursos extends Controlador
         $this->renderTwig('cursos.twig', compact('cursos', 'permiso', 'cursosActivos'));
     }
 
-
-
-
+    // ---------- Ver curso ----------
     public function curso()
     {
         $this->validarSesion();
-        $cursoId = (int) $this->request->get('id');
+        $cursoId = $this->request->id('id');
         $usuarioId = (int) $_SESSION["usuario"]["id"];
 
         $data = $this->modeloInstancia->getCursoCompleto($cursoId, $usuarioId);
@@ -50,7 +48,6 @@ class ControladorCursos extends Controlador
         $recomendaciones = $curso->campos['recomendaciones'] ?? [];
         $permiso = $this->validarAdmin();
 
-        $titulo = $curso->campos['titulo'];
         $this->renderTwig('curso.twig', compact(
             'curso',
             'temas',
@@ -63,10 +60,11 @@ class ControladorCursos extends Controlador
         ));
     }
 
+    // ---------- Ver unidad ----------
     public function verUnidad()
     {
         $this->validarSesion();
-        $moduloId = $this->request->get("modulo");
+        $moduloId = $this->request->id('modulo');
         $modulo = $this->modeloInstancia->getModulo($moduloId);
 
         if (!$modulo) {
@@ -112,7 +110,6 @@ class ControladorCursos extends Controlador
         $curso = $this->modeloInstancia->get($cursoId);
         $cursoTitulo = $curso->campos['titulo'] ?? 'Curso';
 
-        $titulo = "PAD - " . ($modulo["titulo"] ?? "Unidad");
         $this->renderTwig('ver-unidad.twig', compact(
             'cursoId',
             'cursoTitulo',
@@ -133,7 +130,6 @@ class ControladorCursos extends Controlador
             $this->redireccionar("/login");
             exit;
         }
-        $titulo = "PAD - Agregar Curso";
         $temas = [];
         $modulos = [];
         $this->renderTwig('agregar-curso.twig', compact('temas', 'modulos'));
@@ -168,7 +164,7 @@ class ControladorCursos extends Controlador
             exit;
         }
 
-        $idCurso = $this->request->get('id');
+        $idCurso = $this->request->id('id');
         if (!$idCurso) {
             $this->redireccionarAtrasConError('⚠️ ID del curso no especificado');
             return;
@@ -183,7 +179,6 @@ class ControladorCursos extends Controlador
         $temas = $this->modeloInstancia->getTemasCurso($idCurso);
         $modulos = $this->modeloInstancia->getModulosCurso($idCurso);
 
-        $titulo = "PAD - Editar Curso";
         $this->renderTwig('editar-curso.twig', compact('curso', 'temas', 'modulos'));
     }
 
@@ -196,7 +191,7 @@ class ControladorCursos extends Controlador
             $this->redireccionarAtrasConError('⚠️ Los archivos superan el tamaño máximo que acepta el servidor.');
         }
 
-        $idCurso = (int) $this->request->get('id_curso');
+        $idCurso = $this->request->id('id_curso');
         $curso = $this->modeloInstancia->get($idCurso);
         if (is_null($curso->campos['id'])) {
             $this->redireccionarConError('/cursos', '⚠️ El curso solicitado no existe');
@@ -227,11 +222,11 @@ class ControladorCursos extends Controlador
     private function leerDatosCurso(): array
     {
         return [
-            'titulo' => $this->request->get('titulo') ?? '',
-            'descripcion' => $this->request->get('descripcion') ?? '',
-            'recomendaciones' => $this->request->get('recomendaciones_json'),
-            'nivel' => $this->request->get('nivel') ?? '',
-            'duracion' => (int) $this->request->get('duracion'),
+            'titulo' => $this->request->texto('titulo'),
+            'descripcion' => $this->request->texto('descripcion'),
+            'recomendaciones' => $this->request->texto('recomendaciones_json') ?: null,
+            'nivel' => mb_strtolower($this->request->texto('nivel')),
+            'duracion' => $this->request->id('duracion'),
             'imagen' => null,
         ];
     }
@@ -239,7 +234,7 @@ class ControladorCursos extends Controlador
     private function temario(): array
     {
         $temas = $this->request->get('temario');
-        return is_array($temas) ? $temas : [];
+        return is_array($temas) ? array_values(array_filter($temas, 'is_string')) : [];
     }
 
     // Cada módulo tiene un link, un archivo nuevo o el archivo que ya tenía (al editar)
@@ -249,13 +244,17 @@ class ControladorCursos extends Controlador
         $modulos = [];
 
         foreach (is_array($modulosForm) ? $modulosForm : [] as $indice => $modulo) {
-            $link = trim($modulo['link'] ?? '');
+            if (!is_array($modulo)) {
+                continue; // un módulo mal armado (a mano) se ignora
+            }
+            $texto = fn($clave) => is_string($modulo[$clave] ?? null) ? trim($modulo[$clave]) : '';
+            $link = $texto('link');
 
             $modulos[] = [
-                'id' => !empty($modulo['id']) ? (int) $modulo['id'] : null,
-                'titulo' => $modulo['titulo'] ?? '',
-                'descripcion' => $modulo['descripcion'] ?? '',
-                'url' => $link !== '' ? $link : ($modulo['url_existente'] ?? ''),
+                'id' => ctype_digit($texto('id')) ? (int) $texto('id') : null,
+                'titulo' => $texto('titulo'),
+                'descripcion' => $texto('descripcion'),
+                'url' => $link !== '' ? $link : $texto('url_existente'),
                 // El link tiene prioridad: si hay link, se ignora el archivo
                 'archivo' => $link === '' ? GestorArchivos::archivoDeModulo($_FILES['modulos'] ?? [], $indice) : null,
             ];
@@ -263,9 +262,7 @@ class ControladorCursos extends Controlador
         return $modulos;
     }
 
-    // Orden: 1) validar los datos, 2) validar TODOS los archivos, 3) recién ahí guardarlos.
-    // Así un error en el último módulo no deja archivos sueltos de los anteriores.
-    // Devuelve la URL de la imagen de portada (la nueva o la que ya tenía).
+    // Si hay un archivo nuevo, se guarda y se devuelve su URL; si no, se devuelve la URL existente (al editar)
     private function guardarArchivos(array $datosCurso, array &$modulos): ?string
     {
         $this->modeloInstancia->validar($datosCurso, $modulos);
@@ -334,13 +331,18 @@ class ControladorCursos extends Controlador
         ]);
     }
 
+    // ---------- Comentarios ----------
     public function agregarComentario()
     {
         $this->validarSesion();
 
-        $cursoId = $this->request->get("curso_id");
-        $contenido = trim($this->request->get("contenido"));
+        $cursoId = $this->request->id('curso_id');
+        $contenido = $this->request->texto("contenido");
         $usuarioId = $_SESSION["usuario"]["id"];
+
+        if (mb_strlen($contenido) > 1000) {
+            $this->redireccionarAtrasConError('⚠️ El comentario puede tener hasta 1000 caracteres.');
+        }
 
         if (!empty($contenido)) {
             if (!$this->modeloInstancia->existeInscripcion($usuarioId, $cursoId)) {

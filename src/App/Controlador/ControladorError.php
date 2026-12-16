@@ -21,7 +21,6 @@ class ControladorError extends Controlador
     public function accesoDenegado()
     {
         http_response_code(403);
-        $titulo = 'PAD - Pedido rechazado';
         $this->renderTwig('403.twig');
     }
 }

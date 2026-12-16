@@ -68,7 +68,6 @@ class ControladorDashboard extends Controlador
             'ip'         => $_SERVER['REMOTE_ADDR'] ?? 'desconocida',
         ]);
 
-        $titulo = 'PAD - Dashboard';
         $this->renderTwig('dashboard.twig');
     }
 
@@ -76,18 +75,8 @@ class ControladorDashboard extends Controlador
     // Endpoints de la API interna (retornan JSON)
     // -------------------------------------------------------------------------
 
-    /**
-     * GET /api/stats
-     * Retorna los 4 KPIs principales del sistema.
-     *
-     * Respuesta:
-     * {
-     *   "usuarios": 42,
-     *   "cursos": 5,
-     *   "evaluaciones_aprobadas": 18,
-     *   "tickets_soporte": 7
-     * }
-     */
+    // GET /api/stats
+    // Retorna un JSON con los 4 KPIs principales del dashboard.
     public function apiStats(): void
     {
         if (!$this->validarAdmin()) {
@@ -108,13 +97,8 @@ class ControladorDashboard extends Controlador
         $this->responderJSON($datos);
     }
 
-    /**
-     * GET /api/inscriptos-por-curso
-     * Retorna datos para el gráfico de barras de inscriptos.
-     *
-     * Respuesta:
-     * { "labels": ["Curso PHP", ...], "data": [12, 8, ...] }
-     */
+    // GET /api/inscriptos-por-curso
+    // Retorna datos para el gráfico de barras de inscriptos.
     public function apiInscriptosPorCurso(): void
     {
         if (!$this->validarAdmin()) {
@@ -125,13 +109,8 @@ class ControladorDashboard extends Controlador
         $this->responderJSON($this->modeloInstancia->inscriptosPorCurso());
     }
 
-    /**
-     * GET /api/distribucion-resultados
-     * Retorna datos para el gráfico de dona de aprobados/no aprobados.
-     *
-     * Respuesta:
-     * { "labels": ["Aprobados", "No aprobados"], "data": [18, 24] }
-     */
+    // GET /api/distribucion-resultados
+    // Retorna datos para el gráfico de dona de distribución de resultados.
     public function apiDistribucionResultados(): void
     {
         if (!$this->validarAdmin()) {
@@ -142,13 +121,8 @@ class ControladorDashboard extends Controlador
         $this->responderJSON($this->modeloInstancia->distribucionResultados());
     }
 
-    /**
-     * GET /api/progreso-promedio
-     * Retorna datos para el gráfico de barras de progreso por curso.
-     *
-     * Respuesta:
-     * { "labels": ["Curso PHP", ...], "data": [75, 40, ...] }
-     */
+    // GET /api/progreso-promedio
+    // Retorna datos para el gráfico de barras de progreso promedio por curso.
     public function apiProgresoPromedio(): void
     {
         if (!$this->validarAdmin()) {
@@ -159,11 +133,8 @@ class ControladorDashboard extends Controlador
         $this->responderJSON($this->modeloInstancia->progresoPromedioPorCurso());
     }
 
-    /**
-     * GET /api/registros-por-mes
-     * Retorna datos agrupados por día (últimos 30 días) para el gráfico de línea.
-     * Usando por día en lugar de mes para que sea útil en proyectos de prueba.
-     */
+    // GET /api/registros-por-mes
+    // Retorna datos para el gráfico de línea de registros por mes.
     public function apiRegistrosPorMes(): void
     {
         if (!$this->validarAdmin()) {
