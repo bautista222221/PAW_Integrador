@@ -7,6 +7,13 @@
         {% if curso and curso.campos is defined %}
             {% set campos = curso.campos %}
             <h2 class="titulo-curso-principal">{{ campos.titulo }}</h2>
+            {% if archivado %}
+                <p class="aviso-archivado">
+                    <i class="fa-solid fa-box-archive"></i>
+                    Este curso está archivado: no aparece en el catálogo y no admite inscripciones nuevas.
+                    {% if inscripto %}Como ya estás inscripto, podés seguir viendo su contenido y rendir la evaluación.{% endif %}
+                </p>
+            {% endif %}
             <div class="curso-detalle-img-wrapper" style="width: 100%; height: 320px; overflow: hidden; border-radius: var(--radius-md); box-shadow: var(--shadow-md); margin-bottom: 2rem;">
                 {% if campos.imagen %}
                     <img src="{{ campos.imagen }}" alt="Imagen de {{ campos.titulo }}" style="width: 100%; height: 100%; object-fit: cover;">
@@ -26,13 +33,13 @@
                 <p><strong>Duración:</strong> {{ campos.duracion }}</p>
             </section>
 
-            {% if not inscripto %}
+            {% if not inscripto and not archivado %}
                 <form action="/inscribirse" method="POST" class="form-inscripcion">
                     {% include 'parts/_csrf.twig' %}
                     <input type="hidden" name="curso_id" value="{{ campos.id }}">
                     <button type="submit" class="btn-inscribirse"><i class="fa-solid fa-user-plus"></i> Inscribirse al Curso</button>
                 </form>
-            {% else %}
+            {% elseif inscripto %}
                 <div class="estado-inscripcion-badge">
                     <span class="badge-success"><i class="fa-solid fa-circle-check"></i> Ya estás inscripto en este curso</span>
                 </div>
@@ -71,8 +78,13 @@
             {% if inscripto and tieneEvaluacion %}
                 <section class="curso-evaluacion-container">
                     <h3><i class="fa-solid fa-graduation-cap"></i> Evaluación Final</h3>
-                    <p>Demuestra lo aprendido en este curso resolviendo el examen final.</p>
-                    <a class="btn-resolver" href="/resolver-evaluacion?curso={{ campos.id|url_encode }}">Resolver Evaluación</a>
+                    {% if notaAprobada is not null %}
+                        <p>Aprobaste la evaluación con <strong>{{ notaAprobada }}/10</strong>.</p>
+                        <a class="btn-resolver" href="/descargar-certificado?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-award"></i> Descargar Certificado</a>
+                    {% else %}
+                        <p>Demuestra lo aprendido en este curso resolviendo el examen final.</p>
+                        <a class="btn-resolver" href="/resolver-evaluacion?curso={{ campos.id|url_encode }}">Resolver Evaluación</a>
+                    {% endif %}
                 </section>
             {% endif %}
 
@@ -87,6 +99,20 @@
                             <a class="btn-resolver" href="/agregar-evaluacion?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-plus"></i> Agregar Evaluación</a>
                         {% endif %}
                         <a class="btn-resolver" href="/cantidad-inscriptos?curso={{ campos.id|url_encode }}"><i class="fa-solid fa-users"></i> Inscriptos</a>
+                        {% if archivado %}
+                            <form action="/reactivar-curso" method="POST" class="form-estado-curso">
+                                {% include 'parts/_csrf.twig' %}
+                                <input type="hidden" name="curso_id" value="{{ campos.id }}">
+                                <button type="submit" class="btn-resolver"><i class="fa-solid fa-box-open"></i> Reactivar Curso</button>
+                            </form>
+                        {% else %}
+                            <form action="/archivar-curso" method="POST" class="form-estado-curso"
+                                  data-confirmar="¿Archivar este curso? Va a dejar de aparecer en el catálogo y no se va a poder inscribir nadie más. Los alumnos ya inscriptos conservan su acceso, sus notas y sus certificados.">
+                                {% include 'parts/_csrf.twig' %}
+                                <input type="hidden" name="curso_id" value="{{ campos.id }}">
+                                <button type="submit" class="btn-resolver btn-archivar"><i class="fa-solid fa-box-archive"></i> Archivar Curso</button>
+                            </form>
+                        {% endif %}
                     </div>
                 </section>
             {% endif %}

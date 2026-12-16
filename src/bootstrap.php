@@ -75,6 +75,8 @@ $router->get("/agregar-curso", "ControladorCursos@agregarCurso");
 $router->post("/agregar-curso", "ControladorCursos@procesarAgregarCurso");
 $router->get("/editar-curso", "ControladorCursos@editarCurso");
 $router->post("/editar-curso", "ControladorCursos@procesarEditarCurso");
+$router->post("/archivar-curso", "ControladorCursos@archivarCurso");
+$router->post("/reactivar-curso", "ControladorCursos@reactivarCurso");
 $router->get("/agregar-evaluacion", "ControladorEvaluacion@agregarEvaluacion");
 $router->post("/agregar-evaluacion", "ControladorEvaluacion@procesarAgregarEvaluacion");
 $router->get("/editar-evaluacion", "ControladorEvaluacion@editarEvaluacion");

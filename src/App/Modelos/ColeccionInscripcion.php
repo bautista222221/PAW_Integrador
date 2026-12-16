@@ -13,6 +13,15 @@ class ColeccionInscripcion extends Modelo
         return !empty($this->queryBuilder->select('cursos', ['id' => $cursoId]));
     }
 
+    // Solo se puede inscribir a cursos activos (no archivados)
+    public function cursoActivo(int $cursoId): bool
+    {
+        return !empty($this->queryBuilder->selectRaw(
+            'SELECT 1 FROM cursos WHERE id = :id AND activo',
+            ['id' => $cursoId]
+        ));
+    }
+
     public function contarInscriptosPorCurso(int $cursoId): int
     {
         $resultados = $this->queryBuilder->select($this->table, ['curso_id' => $cursoId]);

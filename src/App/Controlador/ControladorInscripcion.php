@@ -26,6 +26,10 @@ class ControladorInscripcion extends Controlador
             return;
         }
 
+        if (!$this->modeloInstancia->cursoActivo($cursoId)) {
+            $this->redireccionarConError('/cursos', '⚠️ Este curso está archivado y no admite inscripciones nuevas.');
+        }
+
         $datos = [
             'usuario_id' => $usuarioId,
             'curso_id' => $cursoId,

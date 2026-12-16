@@ -44,6 +44,14 @@ class appPAW {
 			}
 		});
 
+		// <form data-confirmar="mensaje">: pide confirmación antes de enviar (por ejemplo, archivar un curso)
+		document.addEventListener("submit", (evento) => {
+			const formulario = evento.target.closest("form[data-confirmar]");
+			if (formulario && !window.confirm(formulario.dataset.confirmar)) {
+				evento.preventDefault();
+			}
+		});
+
 		// <select data-navegar>: al elegir una opción, va a la URL de su value
 		document.addEventListener("change", (evento) => {
 			if (evento.target.matches("select[data-navegar]")) {

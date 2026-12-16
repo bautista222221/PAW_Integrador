@@ -19,9 +19,13 @@ class ColeccionCursos extends Modelo
         return $curso;
     }
 
-    public function getAll()
+    public function getAll(bool $activos = true)
     {
-        $cursos = $this->queryBuilder->select($this->table);
+        $cursos = $this->queryBuilder->selectRaw(
+            $activos
+                ? 'SELECT * FROM cursos WHERE activo ORDER BY id'
+                : 'SELECT * FROM cursos WHERE NOT activo ORDER BY id'
+        );
         $coleccionCursos = [];
         foreach ($cursos as $curso) {
             $nuevoCurso = new Curso;
@@ -89,20 +93,24 @@ class ColeccionCursos extends Modelo
     //================================================================================================================
     // Traer datos de un curso especifico
     //==================================================================================================================
-   
+
     // Todo lo que muestra la página de un curso. Devuelve null si el curso no existe.
     public function getCursoCompleto(int $cursoId, int $usuarioId): ?array
     {
         $resultado = [];
         $sqlCurso = "SELECT c.*, 
                      EXISTS(SELECT 1 FROM inscripciones i WHERE i.usuario_id = :uid AND i.curso_id = :cid) as inscripto,
-                     EXISTS(SELECT 1 FROM evaluaciones e WHERE e.curso_id = :cid2) as tiene_evaluacion
+                     EXISTS(SELECT 1 FROM evaluaciones e WHERE e.curso_id = :cid2) as tiene_evaluacion,
+                     (SELECT i.nota FROM inscripciones i
+                      WHERE i.usuario_id = :uid2 AND i.curso_id = :cid4 AND i.aprobado) as nota_aprobada
                      FROM cursos c WHERE c.id = :cid3";
         $cursoData = $this->queryBuilder->selectRaw($sqlCurso, [
             'uid' => $usuarioId,
             'cid' => $cursoId,
             'cid2' => $cursoId,
-            'cid3' => $cursoId
+            'cid3' => $cursoId,
+            'uid2' => $usuarioId,
+            'cid4' => $cursoId
         ]);
         if (empty($cursoData)) {
             return null;
@@ -113,6 +121,7 @@ class ColeccionCursos extends Modelo
         $resultado['curso'] = $curso;
         $resultado['inscripto'] = (bool) $cursoData[0]['inscripto'];
         $resultado['tieneEvaluacion'] = (bool) $cursoData[0]['tiene_evaluacion'];
+        $resultado['notaAprobada'] = $cursoData[0]['nota_aprobada'];
 
         $sqlModulos = "SELECT m.*, 
                        COALESCE(p.completado, false) as completado,
@@ -163,6 +172,22 @@ class ColeccionCursos extends Modelo
             $coleccionCursos[] = $nuevoCurso;
         }
         return $coleccionCursos;
+    }
+
+    public function archivar(int $idCurso): bool
+    {
+        return !empty($this->queryBuilder->selectRaw(
+            'UPDATE cursos SET activo = false WHERE id = :id RETURNING id',
+            ['id' => $idCurso]
+        ));
+    }
+
+    public function reactivar(int $idCurso): bool
+    {
+        return !empty($this->queryBuilder->selectRaw(
+            'UPDATE cursos SET activo = true WHERE id = :id RETURNING id',
+            ['id' => $idCurso]
+        ));
     }
 
     public function actualizarCurso(int $idCurso, array $datos): bool
